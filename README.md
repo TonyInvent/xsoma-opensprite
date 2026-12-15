@@ -5,7 +5,14 @@ MLX and [MacMimic](https://github.com/TonyInvent/MacMimic). The selected iterati
 actor took **54 seconds** to train on an M4 Pro. It completed a 37-second Xbox replay
 and 256 held-out five-second commands in flat-ground MuJoCo.
 
-[Watch the replay](results/opensprite/replay.mp4) · [Train and evaluate](docs/opensprite.md) ·
+<p align="center">
+  <a href="results/opensprite/replay.mp4">
+    <img src="results/opensprite/replay.webp" width="640" alt="OpenSprite v5 following Xbox commands in MuJoCo for 37 seconds, walking forward, strafing in both directions, reversing, turning and stopping">
+  </a>
+</p>
+<p align="center"><sub>OpenSprite v5 · 37 seconds of continuous MuJoCo simulation · No resets</sub></p>
+
+[Watch the MP4](results/opensprite/replay.mp4) · [Train and evaluate](docs/opensprite.md) ·
 [ONNX and contract](results/opensprite/actor) · [Lab replay check](docs/opensprite.md#lab-replay-check)
 
 > **Simulation and recorded input only.** MacMimic's Jetson launcher uses its own 100k
@@ -32,9 +39,6 @@ release, see tag `v1` or run `python train.py` without `--form`.
   <source media="(prefers-color-scheme: dark)" srcset="figures/time_to_target_dark.png">
   <img alt="Training time to Holosoma's FastSAC tracking bar on H100s: XSoma v2, XSoma v1, Holosoma FastSAC, and Holosoma PPO" src="figures/time_to_target.png">
 </picture>
-
-<p align="center"><img src="figures/xsoma.gif" width="720" alt="XSoma v2: 457x faster rough-terrain locomotion on the Unitree G1"></p>
-<p align="center"><sub>The G1 driven by an XSoma v2 policy after 1.6 s of training (4 H100s) over Holosoma's rough ground and pits, replayed in MuJoCo.</sub></p>
 
 ## Results
 
