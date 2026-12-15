@@ -5,3 +5,5 @@ runs/
 assets/meshes/
 native/bin/
 .DS_Store
+
+MUJOCO_LOG.TXT

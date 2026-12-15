@@ -105,7 +105,7 @@ def checkpoints(run):
     out = []
     for p in sorted(glob.glob(os.path.join(run, "ckpt", "*.npz"))):  # XSoma
         meta = json.load(open(p[: -len(".npz")] + ".json"))
-        out.append((p, meta.get("wall_s", meta["train_s"]), meta["env_steps"]))
+        out.append((p, meta.get("wall_s", meta.get("train_s")), meta["env_steps"]))
     if not out:  # Holosoma: model_*.pt converted to .npz (tools/holosoma_ckpt.py stores the time since launch)
         for p in sorted(glob.glob(os.path.join(run, "hs", "**", "model_*.npz"), recursive=True)):
             z = np.load(p)

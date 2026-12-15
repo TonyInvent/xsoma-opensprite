@@ -125,11 +125,11 @@ def wm_inputs(S, h, soles, tgt, xi):
     return jnp.concatenate((invariant_features(S, h), soles, tgt - S[4], xi), -1)
 
 
-def _drift(S, v1, w1, qd1, dt):
+def _drift(S, v1, w1, qd1, dt, weight=DRIFT_W):
     """The displacement over dt that the velocities alone explain, with weight DRIFT_W on the new velocity: position in the
     heading frame, rotation vector in the pelvis frame, joint angles."""
     p, R, v, w, q, qd = S
-    a, b = dt * (1 - DRIFT_W), dt * DRIFT_W
+    a, b = dt * (1 - weight), dt * weight
     return mv3(tr3(yaw_mat(R)), a * v + b * v1), mv3(tr3(R), a * w + b * w1), a * qd + b * qd1
 
 
@@ -147,12 +147,12 @@ def _split(d, J):
     return jnp.split(d, np.cumsum([3, 3, 3, 3, J])[:5], -1)
 
 
-def wm_targets(S, S1, dt):
+def wm_targets(S, S1, dt, weight=DRIFT_W):
     """What the network learns to predict: the increments from S to S1, with the drift of the new velocities taken off the
     position, rotation and joint angles."""
     J = S[4].shape[-1]
     dp, dth, dv, dw, dq, dqd = _split(increments(S, S1), J)
-    gp, gth, gq = _drift(S, S1[2], S1[3], S1[5], dt)
+    gp, gth, gq = _drift(S, S1[2], S1[3], S1[5], dt, weight)
     return jnp.concatenate((dp - gp, dth - gth, dv, dw, dq - gq, dqd), -1)
 
 

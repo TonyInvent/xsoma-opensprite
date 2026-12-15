@@ -337,13 +337,14 @@ class XSoma:
     the policy and the world model with their optimizer states, counters and running statistics. Every compiled program takes
     the carry and returns the updated one."""
 
-    def __init__(self, cfg: Config):
+    def __init__(self, cfg: Config, sim_class=Sim):
         self.cfg = c = cfg
         set_jax(c.jax_cache)
-        self.sim = Sim(SimCfg(num_envs=c.num_envs, terrain=c.terrain, terrain_scale=c.terrain_scale, foot=c.foot, preset=c.preset,
+        self.sim = sim_class(SimCfg(num_envs=c.num_envs, terrain=c.terrain, terrain_scale=c.terrain_scale, foot=c.foot, preset=c.preset,
                               sole_friction=bool(c.sole_friction), random_start=bool(c.random_start), stagger=bool(c.stagger), seed=42 + c.seed, njmax=c.njmax, nconmax=c.nconmax,
                               phys_call=c.phys_call, phys_fuse=c.phys_fuse, physics=c.physics, nabla_mode=c.nabla_mode, nabla_cap_points=c.nabla_cap_points))  # fmt: skip
-        self.J = task.J
+        self.robot = getattr(self.sim, "robot_task", task)
+        self.J = self.robot.J
         self.sym = None  # the mirror maps of sym.py (--pi_sym 1), built in init
         self.stat_spec = {}  # `--ring 1`: the tree and the shapes of each program's statistics, noted when it is traced
         self.n_soles = len(self.sim.sole_radius)  # the number of sole collider points
@@ -361,7 +362,7 @@ class XSoma:
         rec_t = rb.flatten({**rec_t, "ok": jax.ShapeDtypeStruct((c.num_envs,), jnp.float32)})
         self.xi_dim = rec_t["xi"].shape[-1]
         self.wm_in = (13 + 2 * J) + self.n_soles + J + self.xi_dim  # invariant state, sole clearances, PD error, dynamics context
-        pi = nets.pi_init(ks[1], task.ACTOR_DIM, J, norm=c.pi_norm, hidden=widths(c.pi_hidden))
+        pi = nets.pi_init(ks[1], self.robot.ACTOR_DIM, J, norm=c.pi_norm, hidden=widths(c.pi_hidden))
         if c.pi_sym_until and not (c.pi_sym and c.layout == "1GPU"):  # the multi-card learners pass no iteration: the tie would stay
             raise ValueError("--pi_sym_until needs --pi_sym 1 and --layout 1GPU")
         if c.pi_sym:  # the mirror tie: prove the maps once, then start from tied weights
@@ -418,8 +419,8 @@ class XSoma:
         v0 = self.sim.view_state(S0, heights)
         wb, ok = carry["wm_b"], rec["ok"] > 0
         upd = lambda st, x: nets.rn_update(st, x, weights=ok)  # noqa: E731
-        wm_b = {"in_norm": upd(wb["in_norm"], nets.wm_inputs(S0, v0.height, v0.soles, target_q(rec["target"]), rec["xi"])),
-                "out_norm": upd(wb["out_norm"], nets.wm_targets(S0, S1, task.DT)), "inc_norm": upd(wb["inc_norm"], nets.increments(S0, S1))}  # fmt: skip
+        wm_b = {"in_norm": upd(wb["in_norm"], nets.wm_inputs(S0, v0.height, v0.soles, self.robot.DEFAULT_Q + self.robot.ACTION_SCALE * rec["target"], rec["xi"])),
+                "out_norm": upd(wb["out_norm"], nets.wm_targets(S0, S1, self.robot.DT, getattr(self.sim, "drift", nets.DRIFT_W))), "inc_norm": upd(wb["inc_norm"], nets.increments(S0, S1))}  # fmt: skip
         return {**carry, "buf": rb.add(carry["buf"], flat), "wm_b": wm_b, "env_steps": carry["env_steps"] + self.cfg.num_envs}
 
     def collect_step(self, carry, key):

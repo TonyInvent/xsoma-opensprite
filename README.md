@@ -1,4 +1,22 @@
-# XSoma
+# XSoma for OpenSprite v5
+
+Train a 31-joint velocity tracker from scratch on Apple silicon with NablaEngine Metal,
+MLX and [MacMimic](https://github.com/TonyInvent/MacMimic). The selected iteration-500
+actor took **54 seconds** to train on an M4 Pro. It completed a 37-second Xbox replay
+and 256 held-out five-second commands in flat-ground MuJoCo.
+
+[Watch the replay](results/opensprite/replay.mp4) · [Train and evaluate](docs/opensprite.md) ·
+[ONNX and contract](results/opensprite/actor) · [Lab replay check](docs/opensprite.md#lab-replay-check)
+
+> **Simulation and recorded input only.** MacMimic's Jetson launcher uses its own 100k
+> actor. The supplied XSoma weights have no hardware qualification and the current
+> MacMimic bundle validator rejects their model identity.
+
+The [G1 Mac port](docs/mac.md) remains available separately.
+
+## Upstream XSoma
+
+The following H100 measurements and commands come from [nico-bohlinger/xsoma](https://github.com/nico-bohlinger/xsoma).
 
 **Humanoid velocity tracking on rough terrain in 1.24 seconds.** XSoma v2 trains the Unitree G1 task of
 [Holosoma](https://github.com/amazon-far/holosoma) to Holosoma's FastSAC bar in **1.24 s** on 4 H100s (**2.66 s** on 1 H100;

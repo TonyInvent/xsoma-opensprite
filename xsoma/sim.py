@@ -30,14 +30,15 @@ Deviations from Holosoma on its MuJoCo Warp backend:
 from __future__ import annotations
 
 import dataclasses
-from typing import NamedTuple
+from typing import TYPE_CHECKING, NamedTuple
 
 import jax
 import jax.numpy as jnp
 import mujoco
 import numpy as np
-import warp as wp
-from mujoco import mjx
+
+if TYPE_CHECKING:
+    from mujoco import mjx
 
 from . import scene, task
 from . import terrain as terrain_mod
@@ -75,8 +76,6 @@ class SimCfg:
     nabla_njmax: int = 576  # does not follow nconmax / njmax (the pools 32 / 320 of a MuJoCo Warp run end NablaEngine with an
     #                         illegal memory access, MEASURED on H200). The capacity does not change the step time (MEASURED).
 
-
-wp.config.log_level = wp.LOG_WARNING  # no line per loaded MuJoCo Warp kernel
 
 WORLD_FIELDS = ("body_mass", "body_inertia", "body_ipos", "geom_friction")  # the model fields that differ between envs
 # |qvel| beyond this (m/s, rad/s) counts as a physics failure; under hard random actions, 99.99 % of the speeds stay below 200
@@ -202,7 +201,7 @@ class Sim:
 
     def __init__(self, cfg: SimCfg = SimCfg()):
         self.cfg = c = cfg
-        self.N = N = c.num_envs
+        self.N = c.num_envs
         self.reward_cfg = {"ppo": task.PPO_REWARD, "fast_sac": task.FAST_SAC_REWARD}[c.preset]
         self.curriculum_cfg = {"ppo": task.PPO_CURRICULUM, "fast_sac": task.FAST_SAC_CURRICULUM}[c.preset]
         if c.terrain == "mix":
@@ -238,6 +237,10 @@ class Sim:
         self.mass_ids = np.asarray([m.body(f"robot_{b}").id for b in task.MASS_BODIES])
         self.torso = m.body("robot_torso_link").id
 
+        self._init_backend()
+
+    def _init_backend(self):
+        c, m, N = self.cfg, self.m, self.N
         self.thin = None  # thin: MuJoCo Warp called directly, one Warp call per policy step (xsoma/thin.py)
         if c.physics == "nabla":
             assert c.phys_call == "mjx", "--phys_call thin is a MuJoCo Warp call: it cannot go with --physics nabla"
@@ -246,6 +249,10 @@ class Sim:
             return
         if c.physics != "mjwarp":
             raise ValueError(f"physics must be 'mjwarp' or 'nabla', not {c.physics!r}")
+        import warp as wp
+        from mujoco import mjx
+
+        wp.config.log_level = wp.LOG_WARNING
         self.mx = mjx.put_model(m, impl="warp")
         self.dx = mjx.make_data(m, impl="warp", naconmax=N * c.nconmax, njmax=c.njmax, naccdmax=N * (c.naccdmax or c.nconmax))
         # vmap axes of the model: only the start-up randomized fields differ per world, the rest is shared
@@ -258,7 +265,7 @@ class Sim:
 
 
     # ------------------------------------------------------------------ NablaEngine (TRACK-NABLA)
-    def _init_nabla(self):
+    def _init_nabla(self, ffi=None, contact_forces=True):
         """NablaEngine's forest engine as the physics of the step (generated CUDA, called from JAX through XLA's FFI).
 
         The engine model is the robot of this scene with Holosoma's explicit floor pairs (scene.spec(pairs=True) on a plane),
@@ -275,7 +282,8 @@ class Sim:
         import os
 
         os.environ.setdefault("DK_ENGINE", "forest")
-        from nablaengine import jax_ffi
+        if ffi is None:
+            from nablaengine import jax_ffi as ffi
         from nablaengine import terrain as nb_terrain
         from nablaengine.envs import convert
         from nablaengine.g1_engine import contact_forces as nb_cf
@@ -294,11 +302,11 @@ class Sim:
         bodies = tuple(f"robot_{b}" for b in task.MASS_BODIES)
         params = PhysicsParams(("torso_mass", "torso_inertia", "body_inertial"), inertial_bodies=bodies)
         ter_cfg = None if self.terrain is None else nb_terrain.TerrainConfig(geoms="body", mode=c.nabla_mode, cap_points=c.nabla_cap_points)
-        self.nb_info = info = jax_ffi.init(model=m, foot_pairs=pairs, com_body="robot_torso_link", params=params, terrain=ter_cfg,
-                                           max_contacts=c.nabla_nconmax, max_rows=c.nabla_njmax, contact_forces=True)  # fmt: skip
+        self.nb_info = info = ffi.init(model=m, foot_pairs=pairs, com_body="robot_torso_link", params=params, terrain=ter_cfg,
+                                       max_contacts=c.nabla_nconmax, max_rows=c.nabla_njmax, contact_forces=contact_forces)  # fmt: skip
         if ter_cfg is not None:
-            jax_ffi.set_terrain(nb_terrain.Terrain.from_model(m0))
-        self.nb_ffi, self.nb_m = jax_ffi, m
+            ffi.set_terrain(nb_terrain.Terrain.from_model(m0))
+        self.nb_ffi, self.nb_m = ffi, m
         # the columns of the per-world input `com`: the torso's CoM offset, then the parameter fields
         lay = {k.split(".")[-1]: tuple(int(x) for x in v) for k, v in info["com_layout"].items()}  # com_offset, params.<field>
         known = {"torso_mass": 1, "torso_inertia": 3, "body_inertial": 7 * len(bodies)}
@@ -409,7 +417,7 @@ class Sim:
         N, J = self.N, task.J
         k_world, k_reset, k_t, key = jax.random.split(key, 4)
         world = self.world(k_world)
-        if self.cfg.physics == "nabla":
+        if self.dx is None:
             data = NbData(jnp.zeros((N, self.m.nq), jnp.float32), jnp.zeros((N, self.m.nv), jnp.float32), jnp.zeros((N, self.m.nv), jnp.float32))
         else:
             data = jax.vmap(lambda q: self.dx.replace(qpos=q))(jnp.zeros((N, self.m.nq), jnp.float32))  # placeholder, reset below
@@ -430,6 +438,8 @@ class Sim:
     def physics(self, world: World, data, target, kp, kd):
         """Advance every world by one policy step: DECIMATION physics substeps, with the PD torques recomputed from the current
         joint state before each one (spec 1.5)."""
+        from mujoco import mjx
+
         mx = world.model.tree_replace({k: getattr(world, k) for k in WORLD_FIELDS})
 
         def one(m_, d, tg, kp_, kd_):

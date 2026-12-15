@@ -60,17 +60,18 @@ def _register_cmd_buffer(name: str, handler_addr: int) -> None:
 def consts_of(xs) -> tailgen.Consts:
     """The constants of the tail as plain Python numbers."""
     sim, kin = xs.sim, xs.sim.kin
+    robot = getattr(sim, "robot_task", task)
     f = lambda a: [float(x) for x in np.asarray(a).reshape(-1)]  # noqa: E731
     order = [int(b) for b in kin.order]
     return tailgen.Consts(
-        J=task.J, DT=float(task.DT), DRIFT_W=float(nets.DRIFT_W), x0=float(sim.x0), hs=float(sim.hs), order=order,
+        J=robot.J, DT=float(robot.DT), DRIFT_W=float(getattr(sim, "drift", nets.DRIFT_W)), x0=float(sim.x0), hs=float(sim.hs), order=order,
         parent={b: int(kin.parent[b]) for b in order}, pos={b: f(kin.pos[b]) for b in order},
         rot={b: [f(kin.rot[b][i]) for i in range(3)] for b in order}, axis={b: (f(kin.axis[b]) if kin.col[b] >= 0 else None) for b in order},
         col={b: int(kin.col[b]) for b in order}, out=[int(b) for b in kin.out], maxsplit=int(os.environ.get("XS_TAIL_SPLIT", "2")), solesplit=int(os.environ.get("XS_TAIL_SOLES", "1")),
         coll_frame=[int(x) for x in sim.coll_frame], coll_local=[f(x) for x in sim.coll_local], coll_radius=f(sim.coll_radius),
         sole_frame=[int(x) for x in sim.sole_frame], sole_local=[f(x) for x in sim.sole_local], sole_radius=f(sim.sole_radius),
         rcfg={k: float(v) for k, v in dataclasses.asdict(sim.reward_cfg).items()}, term_tau=float(xs.cfg.term_tau),
-        default_q=f(task.DEFAULT_Q), pose_w=f(task.POSE_W))  # fmt: skip
+        default_q=f(robot.DEFAULT_Q), pose_w=f(robot.POSE_W))  # fmt: skip
 
 
 def _load(xs):

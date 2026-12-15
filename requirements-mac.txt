@@ -1,0 +1,7 @@
+# Apple silicon, CPython 3.12
+nablaengine[mlx]==1.0.5
+mlx==0.32.4
+mujoco==3.17.0
+numpy==2.5.4
+jax==0.7.2
+pytest==9.2.0
