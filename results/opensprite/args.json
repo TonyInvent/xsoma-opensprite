@@ -1,6 +1,6 @@
 {
-  "log_dir": "runs/os4",
-  "iters": 700,
+  "log_dir": "runs/full49",
+  "iters": 1000,
   "log_every": 50,
   "seed": 49,
   "envs": 1024,

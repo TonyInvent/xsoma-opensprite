@@ -6,7 +6,7 @@ contract format and replay code. The trainer loads no motion bank or pretrained 
 
 ## Lab replay check
 
-This fork contains the selected iteration-500 actor in `results/opensprite/actor`.
+This fork contains the selected iteration-1,000 actor in `results/opensprite/actor`.
 Keep it separate from the original 100k package. The [MacMimic Jetson build](https://github.com/TonyInvent/MacMimic/blob/8b3b06bd76daf5848f8d8e398f7a33373b6f5a18/sim2real/build-jetson.sh)
 selects the 100k actor explicitly. Its previous hardware records apply only to that bundle.
 
@@ -65,12 +65,17 @@ commands when the XSoma environment already exists.
 uv venv --python 3.12 .venv
 uv pip install -r requirements-mac.txt
 run="$PWD/runs/sprite-$(date +%Y%m%d-%H%M%S)"
-.venv/bin/python -m xsoma.opensprite.train --log-dir "$run"
+.venv/bin/python -m xsoma.opensprite.train --log-dir "$run" --iters 1000
 pkg="$run/actor"
-"$py" -m xsoma.opensprite.export "$run/ckpt/000500.npz" "$pkg"
+"$py" -m xsoma.opensprite.export "$run/ckpt/001000.npz" "$pkg"
 "$py" -m xsoma.opensprite.benchmark "$pkg"
 (cd "$MACMIMIC_ROOT" && "$py" tools/opensprite_validation/upstream_history.py "$pkg")
 ```
+
+For a shorter run, omit `--iters 1000` and export `ckpt/000500.npz`. The exporter
+expects full-history checkpoints. The earlier 201-feature weights have a different
+first layer. Their [ONNX package and results](../results/opensprite/pooled) remain available
+for comparison and can be replayed directly.
 
 The exporter checks the asset revision, control profile, action mapping, joint order, float32
 ONNX output against NumPy and MacMimic's offline policy contract. The upstream history check
@@ -91,8 +96,12 @@ sequence, set `FFMPEG` to the encoder path if needed and run
   XSoma Metal kernels. The loss rewards tracking, balance, smooth actions and foot lift.
   `--no-clearance` disables the lift term.
 - The 50 Hz policy sees ten frames in MacMimic term order, followed by commanded forward,
-  lateral and yaw velocities. The 993 inputs become 201 features using the latest frame,
-  rolling mean and command. The actor has no observed global position, yaw or linear velocity.
+  lateral and yaw velocities. ONNX reorders the runtime input to ten chronological
+  99-element frames plus the current command. The MLP uses all 993 features with
+  separate first-layer weights for each time slot. Hidden widths are 512, 256 and
+  128, with RMSNorm on the first layer, ELU after each hidden layer and a linear
+  31-action output. The actor has 677,663 trainable parameters and receives no
+  global position, yaw or measured linear base velocity.
   The contract keeps the required `embedded_running_norm` replay tag. Actual preprocessing
   uses fixed scales and RMSNorm in the ONNX graph, as recorded in `normalization_details`.
   The controller maps 31 outputs to targets with `default_joint_pos + 0.25 * action`.
@@ -101,51 +110,52 @@ sequence, set `FFMPEG` to the encoder path if needed and run
 
 ## Results on an M4 Pro
 
-The [training run](../results/opensprite/train.jsonl) used seed 49 and continued to 700
-iterations for checkpoint selection. The default now stops at 500. Times start at trainer
-entry and include setup with local caches and 16 initial collection steps. They exclude
-Python imports, installation, export and replay. At 500 iterations the learner had performed
-951 policy updates and collected 528,384 simulated steps in 54.01 s, including 3.10 s of setup.
-Cold builds and independent training runs can vary.
+The [training run](../results/opensprite/train.jsonl) used seed 49. Wall time starts at
+trainer entry and includes setup with local caches and 16 initial collection steps.
+It excludes imports, installation, export and evaluation. Cold builds and independent
+training runs can vary.
 
-| Iteration | Wall time | 37 s replay | Random trials completed | Steady yaw MAE in the wider range |
-|---:|---:|:---:|---:|---:|
-| 250 | 27.9 s | fell | untested | — |
-| 300 | 33.2 s | passed | untested | — |
-| 400 | 43.5 s | passed | 128/128 | 0.0374 rad/s |
-| **500** | **54.0 s** | **passed** | **128/128** | **0.0228 rad/s** |
-| 700 | 77.6 s | passed | 127/128 | 0.0152 rad/s |
+| Iteration | Wall time | Environment steps | Xbox replay | Random trials | Peak foot clearance L/R |
+|---:|---:|---:|:---:|---:|---:|
+| 500 | 61.2 s | 528,384 | passed | 512/512 | 13.9 / 12.8 mm |
+| 1,000 | 122.1 s | 1,040,384 | passed | 512/512 | 23.7 / 22.5 mm |
 
-[Checkpoint results](../results/opensprite/checkpoints.json) include the first saved actor
-and every 50th iteration. Trial errors use completed episodes only. Iteration 700 fell when
-commanded to reverse, strafe and turn simultaneously near the limits. Iteration 500 tracked
-turns more accurately than 400 in the wider range and completed all selection trials.
+The [included actor](../results/opensprite/actor) is iteration 1,000. It improved steady
+tracking on both evaluation seeds. Foot clearance is the peak height of the lowest
+foot-box corner over the last three seconds at 0.63 m/s, sampled at 50 Hz.
 
-### Independent test of the selected actor
+### Command tracking
 
-The [held-out run](../results/opensprite/held-out.json) used `--count 128 --seed 2027`
-after selection on seed 2026. For each range the benchmark samples independent uniform
-commands, resets the MacMimic CPU MuJoCo scene and holds each command for five seconds.
-Steady MAE compares the last two seconds' mean velocity to the target for each trial.
-Full-frame MAE averages absolute instantaneous errors across all five seconds, including startup.
-Each triple gives forward m/s, lateral m/s and yaw rad/s in that order.
+Run `"$py" -m xsoma.opensprite.benchmark "$pkg" --count 128 --seed 2027` and
+repeat with seed 2028 and a separate `--out` file. Each seed tests 128 commands per
+range, resetting the MacMimic CPU MuJoCo scene before each five-second trial.
+Steady MAE compares each trial's final two-second mean velocity to its target.
+The three columns report forward, lateral and yaw errors. The linked data also include
+instantaneous errors averaged over all five seconds and the individual commands.
 
-| Range | Completed | Steady MAE | Full-frame MAE |
-|---|---:|---|---|
-| MacMimic OpenSprite, [−0.3, 0.6], ±0.2, ±0.6 | 128/128 | 0.0092, 0.0094, 0.0066 | 0.0249, 0.0164, 0.0407 |
-| Training, ±0.9, ±0.55, ±1.5 | 128/128 | 0.0183, 0.0186, 0.0229 | 0.0421, 0.0307, 0.0838 |
+| Iteration | Eval seed | OpenSprite steady MAE (m/s, m/s, rad/s) | Wider range steady MAE (m/s, m/s, rad/s) |
+|---:|---:|---|---|
+| 500 | [2027](../results/opensprite/benchmark-500-2027.json) | 0.0085, 0.0103, 0.0124 | 0.0163, 0.0162, 0.0208 |
+| 500 | [2028](../results/opensprite/benchmark-500-2028.json) | 0.0097, 0.0095, 0.0124 | 0.0174, 0.0157, 0.0208 |
+| 1,000 | [2027](../results/opensprite/benchmark-1000-2027.json) | 0.0052, 0.0026, 0.0071 | 0.0146, 0.0087, 0.0140 |
+| 1,000 | [2028](../results/opensprite/benchmark-1000-2028.json) | 0.0057, 0.0029, 0.0092 | 0.0162, 0.0089, 0.0136 |
 
-The [continuous stick replay](../results/opensprite/replay.mp4) covers forward, both lateral
-directions, reverse, both walking turns and release. It uses the original MacMimic inputs
-without resets. The video overlay shows forward and yaw velocities. See the
-[per-phase results](../results/opensprite/benchmark-500.json) for lateral measurements.
-The [upstream runtime comparison](../results/opensprite/upstream_history_replay.json)
-completed 1,850 frames with maximum absolute action difference 1.08e-6 or less.
+MacMimic's OpenSprite command range is [−0.3, 0.6] m/s forward, ±0.2 m/s lateral
+and ±0.6 rad/s yaw. The wider training range uses ±0.9, ±0.55 and ±1.5 respectively.
+Individual low-speed commands can still undershoot. At −0.2 rad/s the selected actor
+averaged −0.167 rad/s in the right-turn test.
 
-These are short flat-floor simulation trials. At a 0.63 m/s command the peak clearance
-of the lowest foot-box corner was 8.8 mm left and 7.7 mm right, sampled at 50 Hz. The
-[earlier baseline](../results/opensprite/baseline) used no lift reward and XML-rounded
-actuator values. It took shorter steps with about 1–2 mm peak clearance. Low-speed turns
-still undershoot, especially the −0.2 rad/s case at −0.168 rad/s. Uneven ground, pushes,
-sensor delays and physical deployment remain unverified. The package sets
-`hardware_qualified` to false.
+### Does frame order matter?
+
+The [order check](../results/opensprite/frame-order.json) placed a 0.03125 rad left-knee
+offset in one of the nine older slots, keeping the current frame and all temporal means
+fixed. Other inputs were zero except for upright gravity and a 0.25 m/s forward command.
+The previous actor produced one distinct output across the nine inputs. Both new
+checkpoints produced nine. This verifies order sensitivity for the tested inputs.
+
+The [37-second replay](../results/opensprite/replay.mp4) covers forward, both lateral
+directions, reverse, walking turns and release without resets.
+The [runtime comparison](../results/opensprite/upstream_history_replay.json) matched all
+1,850 simulated frames within 1.2e-6 maximum absolute action difference.
+These tests cover flat-floor simulation and recorded inputs. Uneven ground, pushes,
+sensor delays and physical deployment remain unverified. Hardware qualification is false.

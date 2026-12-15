@@ -1,9 +1,9 @@
 {
   "schema": "sprite_supermimic_joint_velocity_v1",
-  "iteration": 500,
+  "iteration": 1000,
   "asset_revision": "sprite0825_v5_4340_shoulders_waist20261105",
   "control_profile_sha256": "184ec989fd24b4bc6ea5034e6fdae796b5b9ce83ef2c884dfe4fc61d8d6987dc",
-  "policy_onnx_sha256": "1c5e7889ab2c9594627292b39144adfb8074bdf4cb3f86916df3c4c66233cbfc",
+  "policy_onnx_sha256": "df66c072269223f0a6cf5a3af287ced107f90787e7a8d35cd497ef617fc9d0f5",
   "joint_names": [
     "left_hip_pitch_joint",
     "left_hip_roll_joint",
@@ -221,11 +221,11 @@
     0.15000000000000002,
     0.15000000000000002
   ],
-  "parity_max_abs_error": 2.86102294921875e-06,
+  "parity_max_abs_error": 1.3113021850585938e-06,
   "hardware_qualified": false,
-  "training_run": "os4",
+  "training_run": "full49",
   "policy_onnx": "policy.onnx",
-  "checkpoint_sha256": "520937f2d0e7d6799c7699fcce686d598cb653939adc04cd7dcb53888ec5139c",
+  "checkpoint_sha256": "e88619032ce19f1cc84c18a97524cec11b906578a1c08b74cbd8ccb249e2c6fb",
   "decimation": 10,
   "normalization": "embedded_running_norm",
   "observation_terms": [
@@ -383,7 +383,13 @@
     "enabled": false
   },
   "algorithm": "XSoma",
-  "normalization_details": "Latest and rolling mean of 10 frames, fixed feature scales and RMSNorm",
+  "actor_input": "full_history",
+  "hidden_dims": [
+    512,
+    256,
+    128
+  ],
+  "normalization_details": "All 10 frames oldest first, fixed feature scales and RMSNorm",
   "training_command_bounds": [
     [
       -0.9,

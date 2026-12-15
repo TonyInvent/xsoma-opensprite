@@ -30,7 +30,14 @@ CMD_LIMIT = (.9, .55, 1.5)
 POSE_W = np.asarray([0.15, 1., 2., 0.12, 0.6, 1.] * 2 + [16.] * 2 + [12.] * 14 + [15.] * 3, np.float32)
 FRAME = 3 * J + 6
 HISTORY = 10
-ACTOR_DIM = FRAME * 2 + 3
+ACTOR_DIM = FRAME * HISTORY + 3
 # The controller supplies joint offsets, joint rates, raw actions, gyro and gravity.
 FRAME_SCALE = np.array([1.] * J + [.05] * J + [.4] * J + [.25] * 3 + [1.] * 3, np.float32)
 CMD_SCALE = np.array([1., 1., .5], np.float32)
+OBS_SCALE = np.r_[np.tile(FRAME_SCALE, HISTORY), CMD_SCALE]
+
+
+def actor_input(history, command, scale, xp):
+    """Flatten all frames oldest first, then append the current command."""
+    frames = history.reshape(history.shape[0], HISTORY * FRAME)
+    return xp.concatenate((frames, command), axis=-1) * scale

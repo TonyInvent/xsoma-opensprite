@@ -13,7 +13,7 @@ from ..rot import quat_to_mat
 from ..sim import NbData, Sim, _points
 from ..train import XSoma
 from . import assets, engine
-from .assets import CMD_SCALE, FRAME_SCALE, HISTORY, J, Q0, robot
+from .assets import HISTORY, J, OBS_SCALE, Q0, actor_input, robot
 
 
 class World(NamedTuple):
@@ -33,8 +33,7 @@ class State(NamedTuple):
 
     @property
     def obs(self):
-        return jnp.concatenate((self.history[:, -1] * FRAME_SCALE, self.history.mean(1) * FRAME_SCALE,
-                                self.cmd * CMD_SCALE), -1)
+        return actor_input(self.history, self.cmd, OBS_SCALE, jnp)
 
 
 class Transition(NamedTuple):
@@ -64,7 +63,7 @@ class SpriteSim(Sim):
     terrain = None
     heights = np.zeros((2, 2), np.float32)
     x0, hs = 0., 1.
-    metadata = dict(robot="opensprite", asset_revision=robot.source.ASSET_REVISION,
+    metadata = dict(robot="opensprite", actor_input="full_history", asset_revision=robot.source.ASSET_REVISION,
                     control_profile_sha256=robot.source.CONTROL_PROFILE_SHA256)
 
     def __init__(self, cfg):

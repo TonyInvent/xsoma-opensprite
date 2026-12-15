@@ -12,7 +12,7 @@ import numpy as np
 from .. import buffer, sym
 from ..mac import data, train
 from ..mac.learner import Learner, mlp
-from .assets import CMD_SCALE, DT, FRAME_SCALE, J, robot
+from .assets import CMD_SCALE, DT, HISTORY, J, OBS_SCALE, actor_input, robot
 from .sim import SpriteSim, SpriteXSoma, commands
 
 
@@ -26,7 +26,7 @@ def symmetry(xs):
     assert np.allclose(np.abs(sign), 1.)
     joints = perm, sign
     frame = sym.cat(joints, joints, joints, sym._id(3, -sym.M3), sym._id(3, sym.M3))
-    obs = sym.cat(frame, frame, sym._id(3, [1., -1., -1.]))
+    obs = sym.cat(*([frame] * HISTORY), sym._id(3, [1., -1., -1.]))
     return {"pi": [obs, *[sym.swap(int(w)) for w in xs.cfg.pi_hidden.split(",")], joints]}
 
 
@@ -42,7 +42,7 @@ def rollout(xs, buf, heights, key):
 class SpriteLearner(Learner):
     def __init__(self, xs):
         super().__init__(xs)
-        self.frame_scale = mx.array(FRAME_SCALE)
+        self.obs_scale = mx.array(OBS_SCALE)
         self.cmd_scale = mx.array(CMD_SCALE)
 
     def policy_loss(self, pi, wm, batch, norms):
@@ -54,8 +54,7 @@ class SpriteLearner(Learner):
         if self.c.clearance:
             moving = mx.minimum(1., 10. * mx.sum((cmd * self.cmd_scale)**2, -1))
         for _ in range(self.c.horizon):
-            obs = mx.concatenate((hist[:, -1] * self.frame_scale, hist.mean(1) * self.frame_scale,
-                                  cmd * self.cmd_scale), -1)
+            obs = actor_input(hist, cmd, self.obs_scale, mx)
             a = mlp(pi, obs, True)
             y = self.predict(wm, s, f, a, xi, norms)
             s, f, r, done = self.tail(s, y, a, prev, ctx, norms[2])
@@ -83,7 +82,7 @@ def configure(args):
     c.action_noise = 0.18
     c.pi_lr, c.wm_lr = 0.003, 0.004
     c.wm_hidden = "384,384"
-    c.pi_hidden = "256,256,128"
+    c.pi_hidden = "512,256,128"
     c.term_tau = 0.025
     c.buffer_steps = 48
     return c

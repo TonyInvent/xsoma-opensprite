@@ -1,17 +1,20 @@
 # XSoma for OpenSprite v5
 
 Train a 31-joint velocity tracker from scratch on Apple silicon with NablaEngine Metal,
-MLX and [MacMimic](https://github.com/TonyInvent/MacMimic). The selected iteration-500
-actor took **54 seconds** to train on an M4 Pro. It completed a 37-second Xbox replay
-and 256 held-out five-second commands in flat-ground MuJoCo.
+MLX and [MacMimic](https://github.com/TonyInvent/MacMimic). The actor uses all ten
+frames of joint and IMU history in a **993 → 512 → 256 → 128 → 31** network.
+On an M4 Pro, iteration 500 took **61 seconds** and the included iteration-1,000
+actor took **122 seconds**. Both finished a 37-second Xbox replay and 512 five-second
+random command trials in flat-ground MuJoCo.
 
 <p align="center">
   <a href="results/opensprite/replay.mp4">
     <img src="results/opensprite/replay.webp" width="640" alt="OpenSprite v5 following Xbox commands in MuJoCo for 37 seconds, walking forward, strafing in both directions, reversing, turning and stopping">
   </a>
 </p>
-<p align="center"><sub>OpenSprite v5 · 37 seconds of continuous MuJoCo simulation · No resets</sub></p>
+<p align="center"><sub>OpenSprite v5 · Iteration 1,000 · 37 seconds of continuous MuJoCo simulation · No resets</sub></p>
 
+[Download the iteration-1,000 model (ZIP)](https://github.com/TonyInvent/xsoma-opensprite/raw/main/results/opensprite/opensprite-full-1000.zip) ·
 [Watch the MP4](results/opensprite/replay.mp4) · [Train and evaluate](docs/opensprite.md) ·
 [ONNX and contract](results/opensprite/actor) · [Lab replay check](docs/opensprite.md#lab-replay-check)
 
