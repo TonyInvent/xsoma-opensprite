@@ -41,12 +41,16 @@ native replay parity and fresh qualification for this exact model. Keep the exis
 model identities and validation checks intact.
 
 The [16 December 2026 hardware trial](../results/opensprite/arm-swing/hardware/2026-12-16)
-used an isolated Jetson runtime adapted for the exact XSoma arm-swing model
+used an [isolated Jetson runtime](../jetson) adapted for the exact XSoma arm-swing model
 and contract. Native and Python outputs matched on all 803 recorded frames.
 The lab ran the disabled and deadline checks on that build before the powered
 trial. The published ZIP contains only the policy, contract and checksums.
 The stock MacMimic binding result and the policy's hardware qualification
 flag remain unchanged.
+
+From the repository root on the prepared Jetson, run `bash jetson/prepare.sh`
+to reproduce the native replay. The [Jetson guide](../jetson/README.md)
+covers the lab-specific dependencies, disabled checks and operator controls.
 
 ## Replay on a Mac with MacMimic
 

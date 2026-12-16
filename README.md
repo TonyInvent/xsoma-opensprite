@@ -11,7 +11,8 @@
 **[Download the policy ZIP](https://github.com/TonyInvent/xsoma-opensprite/raw/main/results/opensprite/arm-swing/opensprite-swing-1000.zip)** ·
 [ONNX and contract](results/opensprite/arm-swing/actor) · [Run the demo](docs/opensprite.md#replay-on-a-mac-with-macmimic) ·
 [Simulation results](results/opensprite/arm-swing) ·
-**[Hardware trial and pitch trace](results/opensprite/arm-swing/hardware/2026-12-16)**
+**[Hardware trial and pitch trace](results/opensprite/arm-swing/hardware/2026-12-16)** ·
+**[Jetson runtime and Xbox launcher](jetson)**
 
 One policy controls all 31 joints, including the arms. Watch the foot close-up
 and shoulder curves at **2–5 s**. As one foot steps forward, the opposite arm
@@ -44,8 +45,12 @@ show how the body pitched as the command changed from reverse to forward.
 The controller recorded **6,618 action groups and zero deadline misses** in
 132 seconds. The operator ended the trial early with the Xbox controller.
 All 31 drives reported they were disabled. The full-duration test remains incomplete
-and the policy has no hardware qualification. This trial used a
-[separate Jetson runtime](docs/opensprite.md#lab-replay-check).
+and the policy has no hardware qualification.
+
+The [Jetson guide](jetson) covers the runtime, hardware profile and Xbox
+launcher used in this trial. On the prepared Jetson, run
+`bash jetson/prepare.sh` to build the controller and replay 803 recorded
+frames without opening robot devices. Live tests require fresh local checks.
 
 [Train with arm swing](docs/opensprite.md#train-export-and-verify) ·
 [Previous mixed policy](results/opensprite/mix) ·

@@ -1,5 +1,20 @@
 # Third-party notices
 
+## OpenSprite Jetson runtime
+
+The [Jetson deployment](jetson) includes the OpenSprite runtime by Beijing
+Dynamics and adaptations from [MacMimic](https://github.com/TonyInvent/MacMimic/tree/a8ca0bfb685df4071aaafe864da0915ca70b5b75)
+and [OpenSprite-SuperMimic](https://github.com/TonyInvent/OpenSprite-SuperMimic/tree/fe4e74f96117debbd66e5511af256418e1edcd23/runtime).
+The runtime, its XSoma adaptations and deployment scripts are distributed
+under [AGPL-3.0-only](jetson/runtime/LICENSE). The Jetson package includes
+the MacMimic control profile, recorded replay fixture and lab configuration.
+The lab adapted model verification, action history, pose handoff checks,
+Xbox control, CAN setup and run preparation for Swing 1000.
+
+The vendored [TDK ICM45686 sources](jetson/runtime/native/third_party/tdk_icm45686)
+retain their [original license](jetson/runtime/native/third_party/tdk_icm45686/LICENSE).
+The kernel-specific KCAN module and ONNX Runtime are external dependencies.
+
 ## Holosoma
 
 XSoma reimplements the G1 velocity-tracking task of Holosoma (https://github.com/amazon-far/holosoma, commit `79ba714`) and

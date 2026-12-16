@@ -1,0 +1,6 @@
+* text eol=lf
+*.bin binary
+# The commissioning code pins the original bytes, including CRLF.
+sim2real/hardware/joint-limits.json -text whitespace=cr-at-eol
+# Preserve the vendored TDK sources byte for byte, including upstream spaces.
+runtime/native/third_party/tdk_icm45686/imu/* -text whitespace=-blank-at-eol

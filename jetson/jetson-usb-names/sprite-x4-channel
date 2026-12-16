@@ -1,0 +1,19 @@
+#!/bin/sh
+# Resolve a net add event to the X4 hardware channel, including late ndev publication.
+set -eu
+iface=$(readlink -e "/sys/class/net/$1/device")
+attempt=0
+while [ "$attempt" -lt 30 ]; do
+    for channel in "$iface"/kcan/kcanusb*; do
+        name=$(cat "$channel/ndev" 2>/dev/null) || continue
+        [ "$name" = "$1" ] || continue
+        index=$(cat "$channel/ctrlr_number") || exit 1
+        case "$index" in
+            0|1|2|3) printf 'kcan%d\n' "$((index + 1))"; exit 0 ;;
+            *) exit 1 ;;
+        esac
+    done
+    attempt=$((attempt + 1))
+    sleep 0.05
+done
+exit 1

@@ -1,0 +1,11 @@
+# Bind by adapter product and X4 controller number, independent of the USB socket.
+ACTION!="add", GOTO="sprite_can_end"
+SUBSYSTEM!="net", GOTO="sprite_can_end"
+ATTR{type}!="280", GOTO="sprite_can_end"
+ATTRS{idVendor}=="0c72", ATTRS{idProduct}=="0012", NAME:="spriteimu0", GOTO="sprite_can_end"
+ATTRS{idVendor}=="395e", ATTRS{idProduct}=="0020", GOTO="sprite_can_x4"
+GOTO="sprite_can_end"
+LABEL="sprite_can_x4"
+PROGRAM=="/usr/local/libexec/sprite-x4-channel %k", RESULT=="kcan[1-4]", NAME:="%c", GOTO="sprite_can_end"
+NAME:="spextra%n"
+LABEL="sprite_can_end"

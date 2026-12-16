@@ -48,11 +48,17 @@ every target or quantify walking accuracy. The powered controller listed
 
 ## Model and test history
 
-The lab used a separate MacMimic-based runtime that verified both SHA-256
+The lab used a separate [MacMimic-based runtime](../../../../../jetson) that verified both SHA-256
 digests in the [published actor package](../../actor/SHA256SUMS). It used
 ten frames of history, previous raw actions and a two-second transition from
 the measured pose. The [original offline check](../../lab-replay.json)
 still describes the stock runtime's rejection of the XSoma model identity.
+
+The [build and replay instructions](../../../../../jetson/README.md) use the
+same policy ZIP. A clean rebuild on the original Jetson reproduced all five
+digests listed under `sha256` in [trial.json](trial.json). The IMU executable
+also matched the original lab log. Rechecking all 6,619 recorded input frames
+reproduced the two-second handoff, previous-action history and joint targets.
 
 Before this run, native and Python replay agreed on all 803 recorded frames.
 The disabled test passed. A right ankle CAN feedback timestamp failed to
