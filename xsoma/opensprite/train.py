@@ -16,6 +16,26 @@ from .assets import CMD_SCALE, DT, HISTORY, J, OBS_SCALE, actor_input, robot
 from .sim import SpriteSim, SpriteXSoma, commands
 
 
+def pitch_indices(joint):
+    return tuple(robot.JOINT_NAMES.index(f"{side}_{joint}_joint") for side in ("left", "right"))
+
+
+HIP_L, HIP_R = pitch_indices("hip_pitch")
+KNEE_L, KNEE_R = pitch_indices("knee")
+ARM_L, ARM_R = pitch_indices("shoulder_pitch")
+
+
+def swing_cost(q, vx):
+    """Match shoulder pitch to the opposite leg during fore-aft travel."""
+    # Hip, knee and shoulder axes reverse on the right. The sum of the two
+    # joint readings therefore measures a difference in physical pitch.
+    stride = .5 * (q[:, HIP_L] + q[:, HIP_R]) + .25 * (q[:, KNEE_L] + q[:, KNEE_R])
+    blend = mx.minimum(1., mx.abs(vx) / .4)
+    # Treat the legs as the reference so shorter steps cannot reduce this loss.
+    target = mx.stop_gradient(-.37 * blend * mx.tanh(6. * stride))
+    return 14. * ((q[:, ARM_L] - target)**2 + (q[:, ARM_R] - target)**2)
+
+
 def symmetry(xs):
     names = list(robot.JOINT_NAMES)
     perm = np.array([names.index(sym._partner(name)) for name in names])
@@ -42,6 +62,7 @@ def rollout(xs, buf, heights, key):
 class SpriteLearner(Learner):
     def __init__(self, xs):
         super().__init__(xs)
+        xs.sim.metadata["arm_swing"] = self.c.arm_swing
         self.obs_scale = mx.array(OBS_SCALE)
         self.cmd_scale = mx.array(CMD_SCALE)
 
@@ -62,6 +83,8 @@ class SpriteLearner(Learner):
             ang = (cmd[:, 2] - f[:, 12])**2
             cost = 1.5 * (mx.sqrt(1 + 4*lin) - 1) + 0.5 * (mx.sqrt(1 + 4*ang) - 1)
             cost += 100 * (f[:, 0] - 0.45)**2
+            if self.c.arm_swing:
+                cost += swing_cost(s[:, 18:18+J], cmd[:, 0])
             if self.c.clearance:
                 # Favor a distinct swing foot without adding a phase input to the actor.
                 soles = f[:, 13:-3].reshape(-1, 2, 4).mean(2)
@@ -78,6 +101,7 @@ class SpriteLearner(Learner):
 def configure(args):
     c = train.config(args)
     c.clearance = args.clearance
+    c.arm_swing = args.arm_swing
     c.terrain = args.terrain
     c.action_noise = 0.18
     c.pi_lr, c.wm_lr = 0.003, 0.004
@@ -95,6 +119,7 @@ def main():
     p.add_argument("--log-every", type=int, default=50)
     p.add_argument("--seed", type=int, default=49)
     p.add_argument("--terrain", choices=("mix", "plane"), default="mix")
+    p.add_argument("--arm-swing", action="store_true", help="Train reciprocal shoulder swing from leg motion")
     p.add_argument("--envs", type=int, default=1024)
     p.add_argument("--wm-batch", type=int, default=1024)
     p.add_argument("--pi-batch", type=int, default=384)

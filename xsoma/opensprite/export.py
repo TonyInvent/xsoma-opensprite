@@ -97,6 +97,7 @@ def export(checkpoint, destination):
     error = parity(layers, binary)
     contract.pop("reference_sha256", None)
     contract["training_terrain"] = meta.get("terrain", "plane")
+    contract["arm_swing"] = meta.get("arm_swing", False)
     if "terrain_seed" in meta:
         contract.update(terrain_seed=meta["terrain_seed"], tile_counts=meta["tile_counts"])
     if "max_height_mm" in meta:

@@ -1,15 +1,16 @@
 # OpenSprite v5 velocity tracking on Apple silicon
 
-Use the [mixed-terrain actor](../results/opensprite/mix/actor) or the
+Use the [arm-swing actor](../results/opensprite/arm-swing/actor), the
+[previous mixed-terrain actor](../results/opensprite/mix/actor) or the
 [flat-ground actor](../results/opensprite/actor) for **offline simulation**.
 Training starts from random weights. MacMimic provides the 31-joint robot, control data, scene,
 contract format and replay code. The trainer loads no motion bank or pretrained policy.
 
 ## Lab replay check
 
-The featured [iteration-1,000 policy ZIP](https://github.com/TonyInvent/xsoma-opensprite/raw/main/results/opensprite/mix/opensprite-mix-1000.zip)
+The featured [iteration-1,000 policy ZIP](https://github.com/TonyInvent/xsoma-opensprite/raw/main/results/opensprite/arm-swing/opensprite-swing-1000.zip)
 contains `policy.onnx`, `contract.json` and `SHA256SUMS`. The same files live in
-`results/opensprite/mix/actor`. Always pass that directory explicitly to the lab script.
+`results/opensprite/arm-swing/actor`. Always pass that directory explicitly to the lab script.
 Omitting `--package` selects the original flat-ground example.
 
 Keep the XSoma policy separate from MacMimic's 100k package. The [MacMimic Jetson build](https://github.com/TonyInvent/MacMimic/blob/8b3b06bd76daf5848f8d8e398f7a33373b6f5a18/sim2real/build-jetson.sh)
@@ -22,12 +23,12 @@ interpreter with those dependencies on the lab machine.
 
 ```sh
 export MACMIMIC_ROOT="$HOME/mac_mimic"
-(cd results/opensprite/mix/actor && shasum -a 256 -c SHA256SUMS)
-python3 tools/opensprite_lab_replay.py --package results/opensprite/mix/actor
+(cd results/opensprite/arm-swing/actor && shasum -a 256 -c SHA256SUMS)
+python3 tools/opensprite_lab_replay.py --package results/opensprite/arm-swing/actor
 ```
 
 On Linux, `sha256sum -c SHA256SUMS` also works in the actor directory.
-The [reference output](../results/opensprite/mix/lab-replay.json) records the model, contract
+The [reference output](../results/opensprite/arm-swing/lab-replay.json) records the model, contract
 and fixture digests. The script checks the control profile and replays 803 fixed inputs
 from MacMimic with raw action history and the 100-frame pose handoff. It opens no devices.
 The recorded states do not respond to the new model's actions. This tests inference and
@@ -49,14 +50,14 @@ for other locations.
 ```sh
 export MACMIMIC_ROOT="$HOME/mac_mimic"
 py="$MACMIMIC_ROOT/.venv/bin/python"
-pkg="$PWD/results/opensprite/mix/actor"
+pkg="$PWD/results/opensprite/arm-swing/actor"
 "$py" -m xsoma.opensprite.directions "$pkg"
 ```
 
-This replays the [featured video](../results/opensprite/mix/directions.mp4) commands
+This replays the [featured video](../results/opensprite/arm-swing/directions.mp4) commands
 on map 2031 in CPU MuJoCo. The program prints mean forward and lateral velocities
 in m/s and yaw rate in rad/s for each phase. It runs headlessly and stops on a fall.
-See the [recorded commands and measurements](../results/opensprite/mix/directions.json)
+See the [recorded commands and measurements](../results/opensprite/arm-swing/directions.json)
 for the start pose, ramp timing and averaging windows. Engine and platform
 differences can affect contact dynamics over a long sequence.
 
@@ -83,7 +84,7 @@ commands when the XSoma environment already exists.
 uv venv --python 3.12 .venv
 uv pip install -r requirements-mac.txt
 run="$PWD/runs/sprite-$(date +%Y%m%d-%H%M%S)"
-.venv/bin/python -m xsoma.opensprite.train --log-dir "$run" --iters 1000 --terrain mix --seed 50
+.venv/bin/python -m xsoma.opensprite.train --log-dir "$run" --iters 1000 --terrain mix --seed 50 --arm-swing
 pkg="$run/actor"
 "$py" -m xsoma.opensprite.export "$run/ckpt/001000.npz" "$pkg"
 "$py" -m xsoma.opensprite.benchmark "$pkg"
@@ -91,7 +92,14 @@ pkg="$run/actor"
 (cd "$MACMIMIC_ROOT" && "$py" tools/opensprite_validation/upstream_history.py "$pkg")
 ```
 
-Training defaults to `--terrain mix` and seed 49. The selected mixed actor uses seed 50.
+The featured policy uses seed 50 and `--arm-swing`. During training, shoulder pitch
+follows the opposite leg using hip and knee angles. The target fades as the forward
+or reverse command approaches zero. The exported ONNX graph uses the existing
+993 inputs and produces all 31 actions, including both arms. Inference needs no
+separate arm controller.
+
+Omit `--arm-swing` for the previous mixed-terrain setup. The defaults are mixed
+terrain, seed 49 and 500 iterations.
 Use `--terrain plane --seed 49` for the original
 flat-ground setup. The benchmark defaults to the flat plane for compatibility with
 MacMimic's Xbox replay. For a shorter run, omit `--iters 1000` and export `ckpt/000500.npz`. The exporter
@@ -131,7 +139,7 @@ The actor receives no map or new sensor channels. During collection the pelvis
 threshold is relative to the local ground. CPU evaluation uses MacMimic's original
 fall check, including its absolute 0.25 m pelvis threshold.
 
-For [paired comparisons](../results/opensprite/mix), run the mixed benchmark on
+For the [original flat versus mixed comparison](../results/opensprite/mix), run the mixed benchmark on
 both packages with seeds 2029 and 2030, using a different `--out` file for each run.
 Each seed generates a fresh heightfield and 32 OpenSprite-range commands with
 planar speed at least 0.2 m/s. Each command runs for five seconds from the same
@@ -140,6 +148,13 @@ heightfield. Its contact solver can differ from the infinite plane.
 `peak_ground_mm` uses downward rays beneath the two foot centers at 50 Hz.
 It measures terrain traversed, including during swing, and does not certify contact.
 The final comparison uses a separate map with `--seed 2031 --count 64`.
+To evaluate the arm-swing model on that same map, use the following command
+with the packaged actor and the MacMimic interpreter.
+
+```sh
+mkdir -p runs
+"$py" -m xsoma.opensprite.benchmark results/opensprite/arm-swing/actor --terrain mix --seed 2031 --count 64 --out runs/swing-2031.json
+```
 
 ## How the port works
 

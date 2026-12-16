@@ -1,0 +1,14 @@
+{
+  "mode": "recorded_input_only",
+  "model_sha256": "4611dee34a73f066dd8d864a2c906050abfba8e88d4fea26f1b857a0b64b1db1",
+  "contract_sha256": "2f0d3e9a37f9f55dee6646f814f88e3c14da310d09738ff15302c2559902b222",
+  "fixture_sha256": "adcaee78beab0001b1abdfe1c1e4eebb36af74b32c2197a45a7cb544cdfcfccd",
+  "frames": 803,
+  "max_abs_raw_action": 0.8431559801101685,
+  "max_abs_blended_action": 1.9636114834392833,
+  "macmimic_bundle_binding": {
+    "accepted": false,
+    "reason": "run002 training/model identity mismatch"
+  },
+  "hardware_qualified": false
+}

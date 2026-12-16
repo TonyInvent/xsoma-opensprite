@@ -138,11 +138,29 @@ def test_history_and_mirror(sim):
     assert perm[0] == 6 and sign[0] == sign[3] == -1
 
 
+def test_reciprocal_swing():
+    # Left thigh forward, right thigh back. Mirrored shoulder axes mean
+    # positive joint rotations move the left arm back and right arm forward.
+    q = np.tile(Q0, (2, 1)).astype("f")
+    q[:, [train.HIP_L, train.HIP_R]] -= .15
+    neutral = mx.array(q)
+    q[:, [train.ARM_L, train.ARM_R]] = .18
+    swing = mx.array(q)
+    speed = mx.array([.55, -.55])
+    assert mx.all(train.swing_cost(swing, speed) < train.swing_cost(neutral, speed)).item()
+    assert mx.all(train.swing_cost(neutral, mx.zeros_like(speed)) == 0.).item()
+    grad = mx.grad(lambda p: train.swing_cost(p, speed).sum())(neutral)
+    assert np.all(np.asarray(grad)[:, [train.ARM_L, train.ARM_R]] < 0)
+    np.testing.assert_array_equal(np.asarray(grad)[:, :12], 0.)
+
+
 def test_train_actor(tmp_path, monkeypatch):
     monkeypatch.setattr(sys, "argv", ["train", "--log-dir", str(tmp_path), "--iters", "4", "--warmup", "2",
-                                     "--envs", "64", "--wm-batch", "64", "--pi-batch", "32", "--horizon", "4"])
+                                     "--envs", "64", "--wm-batch", "64", "--pi-batch", "32", "--horizon", "4",
+                                     "--arm-swing"])
     train.main()
     meta = json.loads((tmp_path / "ckpt/000004.json").read_text())
+    assert meta["arm_swing"]
     assert meta["terrain"] == "mix" and meta["max_height_mm"]["pits_and_bumps"] == 12
     assert meta["control_profile_sha256"] == robot.source.CONTROL_PROFILE_SHA256
     assert meta["policy_updates"] and np.isfinite(meta["imagined_return"])

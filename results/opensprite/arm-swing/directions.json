@@ -1,0 +1,276 @@
+{
+  "policy_sha256": "4611dee34a73f066dd8d864a2c906050abfba8e88d4fea26f1b857a0b64b1db1",
+  "terrain_seed": 2031,
+  "initial_xy": [
+    5.6,
+    10.0
+  ],
+  "initial_yaw_deg": -90,
+  "steps_per_second": 50,
+  "ramp_seconds": 0.5,
+  "feedback_steering": false,
+  "command_axes": [
+    "forward_m_s",
+    "left_m_s",
+    "yaw_rad_s"
+  ],
+  "measurement_window": "Mean body-frame velocities after 1 s of settling, excluding the last 0.5 s for braking phases. Ready uses its last 0.5 s.",
+  "phases": [
+    {
+      "action": "Ready",
+      "start_s": 0.0,
+      "duration_s": 1,
+      "target": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "mean_measured": [
+        -0.01022193045388816,
+        0.001261288629979788,
+        0.015867628209937763
+      ],
+      "end_xy": [
+        5.599856646636526,
+        10.015658805944671
+      ],
+      "yaw_change_deg": 1.1280453559640524,
+      "ground_range_mm": [
+        0.6284703221300925,
+        5.5564804227429265
+      ],
+      "brake_at_end": false
+    },
+    {
+      "action": "Forward",
+      "start_s": 1.0,
+      "duration_s": 5,
+      "target": [
+        0.55,
+        0.0,
+        0.0
+      ],
+      "mean_measured": [
+        0.5249650895336891,
+        -0.0054459172078914824,
+        -0.02159969306627555
+      ],
+      "end_xy": [
+        5.535132020441184,
+        7.68810362034992
+      ],
+      "yaw_change_deg": -5.9029447814271485,
+      "ground_range_mm": [
+        -5.673913031462252,
+        9.000000000000007
+      ],
+      "brake_at_end": true
+    },
+    {
+      "action": "Reverse",
+      "start_s": 6.0,
+      "duration_s": 4,
+      "target": [
+        -0.3,
+        0.0,
+        0.0
+      ],
+      "mean_measured": [
+        -0.3671148764341689,
+        -0.016190641644789346,
+        -0.013300136052668278
+      ],
+      "end_xy": [
+        5.632334943642948,
+        8.91794138954734
+      ],
+      "yaw_change_deg": -2.969014922967428,
+      "ground_range_mm": [
+        -5.932049173604792,
+        9.000000000000007
+      ],
+      "brake_at_end": true
+    },
+    {
+      "action": "Strafe left",
+      "start_s": 10.0,
+      "duration_s": 4,
+      "target": [
+        0.0,
+        0.2,
+        0.0
+      ],
+      "mean_measured": [
+        -0.022711399857816575,
+        0.20441160732481004,
+        -0.011807644333909021
+      ],
+      "end_xy": [
+        6.352043016265675,
+        8.967275656052385
+      ],
+      "yaw_change_deg": -3.4043356622416696,
+      "ground_range_mm": [
+        -4.775221524072171,
+        4.938604666170687
+      ],
+      "brake_at_end": true
+    },
+    {
+      "action": "Strafe right",
+      "start_s": 14.0,
+      "duration_s": 4,
+      "target": [
+        0.0,
+        -0.2,
+        0.0
+      ],
+      "mean_measured": [
+        -0.042784537753388904,
+        -0.2016874891721488,
+        -0.0022555304138622435
+      ],
+      "end_xy": [
+        5.679891338321695,
+        9.248173811626257
+      ],
+      "yaw_change_deg": 0.249381755763383,
+      "ground_range_mm": [
+        -5.569308220520597,
+        5.742001305268807
+      ],
+      "brake_at_end": true
+    },
+    {
+      "action": "Pivot right",
+      "start_s": 18.0,
+      "duration_s": 3.5,
+      "target": [
+        0.0,
+        0.0,
+        -0.58
+      ],
+      "mean_measured": [
+        -0.07657896803929308,
+        -0.03658032917679406,
+        -0.5875158511366091
+      ],
+      "end_xy": [
+        5.799170658232709,
+        9.490558099674711
+      ],
+      "yaw_change_deg": -98.88087120275583,
+      "ground_range_mm": [
+        -3.6968759224007552,
+        4.4833070396178565
+      ],
+      "brake_at_end": true
+    },
+    {
+      "action": "Pivot left",
+      "start_s": 21.5,
+      "duration_s": 3.5,
+      "target": [
+        0.0,
+        0.0,
+        0.58
+      ],
+      "mean_measured": [
+        -0.04920785003120613,
+        0.0025036648250391113,
+        0.5576017051175264
+      ],
+      "end_xy": [
+        5.972094831798632,
+        9.519399302105489
+      ],
+      "yaw_change_deg": 96.77700936118408,
+      "ground_range_mm": [
+        -5.69201928328722,
+        3.7672482756253567
+      ],
+      "brake_at_end": true
+    },
+    {
+      "action": "Walk + turn right",
+      "start_s": 25.0,
+      "duration_s": 5,
+      "target": [
+        0.48,
+        0.0,
+        -0.46
+      ],
+      "mean_measured": [
+        0.4850847319447339,
+        0.008152290335499652,
+        -0.47129732875932406
+      ],
+      "end_xy": [
+        4.232307239212059,
+        9.403982139910797
+      ],
+      "yaw_change_deg": -135.51703169587282,
+      "ground_range_mm": [
+        -6.000000000000005,
+        5.52993595104978
+      ],
+      "brake_at_end": false
+    },
+    {
+      "action": "Walk + turn left",
+      "start_s": 30.0,
+      "duration_s": 5,
+      "target": [
+        0.48,
+        0.0,
+        0.46
+      ],
+      "mean_measured": [
+        0.4731786381037603,
+        0.014188327743426425,
+        0.4485293478474838
+      ],
+      "end_xy": [
+        2.3707751268488857,
+        9.53898030123907
+      ],
+      "yaw_change_deg": 119.14225667920154,
+      "ground_range_mm": [
+        -5.913045621642521,
+        5.176720086912945
+      ],
+      "brake_at_end": false
+    },
+    {
+      "action": "Stop",
+      "start_s": 35.0,
+      "duration_s": 2,
+      "target": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "mean_measured": [
+        -0.04405511351129949,
+        0.006379938066058966,
+        -0.030012854632178097
+      ],
+      "end_xy": [
+        2.3443697093937446,
+        9.428739697267826
+      ],
+      "yaw_change_deg": 4.370232848921707,
+      "ground_range_mm": [
+        -1.2445209762317333,
+        4.0633381672422475
+      ],
+      "brake_at_end": false
+    }
+  ],
+  "initial_quaternion_wxyz": [
+    0.7071067811865476,
+    0,
+    0,
+    -0.7071067811865476
+  ]
+}

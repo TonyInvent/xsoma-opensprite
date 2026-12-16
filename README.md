@@ -1,41 +1,44 @@
 # XSoma for OpenSprite v5
 
 <p align="center">
-  <a href="results/opensprite/mix/directions.mp4">
-    <img src="results/opensprite/mix/directions.webp" width="864" alt="OpenSprite walks forward and backward, strafes, pivots and turns while walking on uneven ground. Insets show the path, feet and terrain heights.">
+  <a href="results/opensprite/arm-swing/directions.mp4">
+    <img src="results/opensprite/arm-swing/directions.webp" width="864" alt="OpenSprite walks forward and backward, strafes, pivots and turns while walking on uneven ground. The foot close-up and shoulder angles show how the arms swing with each step.">
   </a>
 </p>
-<p align="center"><strong>37 seconds on uneven ground</strong> · MuJoCo · One continuous run · No resets or heading correction</p>
+<p align="center"><strong>OpenSprite with arm swing · 37 seconds on uneven ground</strong> · MuJoCo · One continuous run · No resets or heading correction</p>
 
-**[Watch the 720p video](results/opensprite/mix/directions.mp4)** ·
-**[Download the policy ZIP](https://github.com/TonyInvent/xsoma-opensprite/raw/main/results/opensprite/mix/opensprite-mix-1000.zip)** ·
-[ONNX and contract](results/opensprite/mix/actor) · [Run the demo](docs/opensprite.md#replay-on-a-mac-with-macmimic) ·
-[Results](results/opensprite/mix)
+**[Watch the 720p video](results/opensprite/arm-swing/directions.mp4)** ·
+**[Download the policy ZIP](https://github.com/TonyInvent/xsoma-opensprite/raw/main/results/opensprite/arm-swing/opensprite-swing-1000.zip)** ·
+[ONNX and contract](results/opensprite/arm-swing/actor) · [Run the demo](docs/opensprite.md#replay-on-a-mac-with-macmimic) ·
+[Results](results/opensprite/arm-swing)
 
-One policy drives all 31 joints. It walks forward and backward, strafes both ways,
-pivots in place, then turns while walking and comes to a stop. Watch the top view
-at **10 s** for lateral motion and **25 s** for the transition from pivots to walking turns.
-The foot view shows the ground beneath each foot. The bottom row compares commanded
-velocities with a rolling half-second average.
+One policy controls all 31 joints, including the arms. Watch the foot close-up
+and shoulder curves at **2–5 s**. As one foot steps forward, the opposite arm
+swings forward. The swing quiets down during sideways steps at **10 s** and
+returns as the robot walks through turns at **25 s**.
 
-The featured policy trained from scratch in **137.2 seconds** on an M4 Pro
+In the forward segment, left and right shoulder pitch span **25.6° and 25.7°**
+peak to peak, up from 2.4° and 3.3° in the previous policy.
+[Compare both policies on the same commands](results/opensprite/arm-swing/arm-swing.mp4).
+
+The featured policy trained from scratch in **123.2 seconds** on an M4 Pro
 (1,000 iterations, seed 50). NablaEngine runs physics on Metal, MLX trains the
 networks and [MacMimic](https://github.com/TonyInvent/MacMimic) supplies the robot
 and runtime. The **993 → 512 → 256 → 128 → 31** actor uses ten frames of joint
 and IMU history, previous actions and the current velocity command at 50 Hz.
 It receives no terrain map.
 
-In [72 separate direction trials](results/opensprite/mix#direction-tests), OpenSprite
-finished every trial with the correct direction of motion. Reverse speed overshot
-the command, averaging **0.38 m/s** for a **0.30 m/s** request. The
-[held-out comparison](results/opensprite/mix#held-out-map) still favors the
-flat-trained baseline for overall planar tracking accuracy.
+OpenSprite completed [256 terrain trials](results/opensprite/arm-swing/mix-2031.json)
+and moved in the requested direction in [72 single-axis tests](results/opensprite/arm-swing/direction-trials.json).
+Reverse speed averaged **0.35 m/s** for a **0.30 m/s** request.
+[See the measurements and limitations](results/opensprite/arm-swing#measurements).
 
 > **Simulation and recorded inputs only.** MacMimic's Jetson launcher uses its own
 > 100k actor. Its hardware bundle validator rejects this model identity.
 > See the [offline replay check](docs/opensprite.md#lab-replay-check).
 
-[Train on mixed terrain](docs/opensprite.md#train-export-and-verify) ·
+[Train with arm swing](docs/opensprite.md#train-export-and-verify) ·
+[Previous mixed policy](results/opensprite/mix) ·
 [Flat-ground baseline](docs/opensprite.md#flat-ground-results-on-an-m4-pro) ·
 [Flat-ground replay](results/opensprite/replay.mp4) · [G1 Mac port](docs/mac.md)
 
