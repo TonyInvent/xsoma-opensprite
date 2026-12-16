@@ -4,7 +4,17 @@
 [Compare with the previous policy](arm-swing.mp4) ·
 [Download the ONNX package](https://github.com/TonyInvent/xsoma-opensprite/raw/main/results/opensprite/arm-swing/opensprite-swing-1000.zip)
 
-## Reading the demo
+## Hardware trial
+
+On 16 December 2026, an operator drove OpenSprite v5 with this actor using an
+Xbox controller. The [trial record](hardware/2026-12-16) includes a
+[reverse-to-forward pitch trace](hardware/2026-12-16/pitch.png), the
+[underlying samples](hardware/2026-12-16/pitch.csv) and the
+[controller and shutdown results](hardware/2026-12-16/trial.json).
+The operator ended the run after about 132 seconds. All 31 drives reported
+they were disabled. The policy remains unqualified for hardware deployment.
+
+## Reading the simulation demo
 
 The [37-second run](directions.json) uses a single policy with scripted velocity
 commands, no resets and no heading correction. Both camera views show the same
@@ -36,6 +46,7 @@ inputs and has no external phase clock, arm controller or motion clip.
 ## Measurements
 
 The [training run](train.jsonl) took 123.2 s on an M4 Pro, including setup.
+The following measurements come from simulation.
 During the forward phase from 2 to 5.5 s, peak-to-peak shoulder pitch increased
 from 2.4° / 3.3° to 25.6° / 25.7° (left / right). Wrist positions relative to
 the shoulders correlated with opposite foot positions relative to the pelvis
@@ -51,8 +62,9 @@ These results cover one training seed. The direction test checks the sign of
 motion, with no speed tolerance. The 24 pivot trials begin on level reset patches.
 The comparison video also shows that the two policies follow different paths.
 
-The policy has no hardware qualification.
-The [recorded input check](lab-replay.json) still reports a hardware bundle identity mismatch.
+The [recorded input check](lab-replay.json) reports the original MacMimic
+bundle identity mismatch. The hardware trial used a separate runtime that
+verifies the XSoma actor and contract hashes.
 
 ## Reproduce
 

@@ -1,6 +1,8 @@
 # Results
 
-Every number and figure in the README comes from the files here (`python tools/make_figures.py`).
+The [OpenSprite hardware trial](opensprite/arm-swing/hardware/2026-12-16)
+includes its own telemetry excerpt and plotting script.
+Use `python tools/make_figures.py` for the training figures below.
 
 ```
 results/<method>/<run>/eval.jsonl        one record per checkpoint (xsoma/evaluate.py)

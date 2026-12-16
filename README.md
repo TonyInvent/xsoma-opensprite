@@ -10,7 +10,8 @@
 **[Watch the 720p video](results/opensprite/arm-swing/directions.mp4)** ·
 **[Download the policy ZIP](https://github.com/TonyInvent/xsoma-opensprite/raw/main/results/opensprite/arm-swing/opensprite-swing-1000.zip)** ·
 [ONNX and contract](results/opensprite/arm-swing/actor) · [Run the demo](docs/opensprite.md#replay-on-a-mac-with-macmimic) ·
-[Results](results/opensprite/arm-swing)
+[Simulation results](results/opensprite/arm-swing) ·
+**[Hardware trial and pitch trace](results/opensprite/arm-swing/hardware/2026-12-16)**
 
 One policy controls all 31 joints, including the arms. Watch the foot close-up
 and shoulder curves at **2–5 s**. As one foot steps forward, the opposite arm
@@ -28,14 +29,23 @@ and runtime. The **993 → 512 → 256 → 128 → 31** actor uses ten frames of
 and IMU history, previous actions and the current velocity command at 50 Hz.
 It receives no terrain map.
 
-OpenSprite completed [256 terrain trials](results/opensprite/arm-swing/mix-2031.json)
+In simulation, OpenSprite completed [256 terrain trials](results/opensprite/arm-swing/mix-2031.json)
 and moved in the requested direction in [72 single-axis tests](results/opensprite/arm-swing/direction-trials.json).
 Reverse speed averaged **0.35 m/s** for a **0.30 m/s** request.
 [See the measurements and limitations](results/opensprite/arm-swing#measurements).
 
-> **Simulation and recorded inputs only.** MacMimic's Jetson launcher uses its own
-> 100k actor. Its hardware bundle validator rejects this model identity.
-> See the [offline replay check](docs/opensprite.md#lab-replay-check).
+### On the robot · 16 December 2026
+
+The same arm-swing actor ran at **50 Hz** on a Jetson Orin Nano controlling
+all 31 joints of OpenSprite v5. The operator reported smooth starts in both
+directions. The [hardware trial and IMU trace](results/opensprite/arm-swing/hardware/2026-12-16)
+show how the body pitched as the command changed from reverse to forward.
+
+The controller recorded **6,618 action groups and zero deadline misses** in
+132 seconds. The operator ended the trial early with the Xbox controller.
+All 31 drives reported they were disabled. The full-duration test remains incomplete
+and the policy has no hardware qualification. This trial used a
+[separate Jetson runtime](docs/opensprite.md#lab-replay-check).
 
 [Train with arm swing](docs/opensprite.md#train-export-and-verify) ·
 [Previous mixed policy](results/opensprite/mix) ·

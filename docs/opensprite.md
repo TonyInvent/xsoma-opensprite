@@ -40,6 +40,14 @@ finished. Powered tests require dedicated XSoma model support in the native runt
 native replay parity and fresh qualification for this exact model. Keep the existing
 model identities and validation checks intact.
 
+The [16 December 2026 hardware trial](../results/opensprite/arm-swing/hardware/2026-12-16)
+used an isolated Jetson runtime adapted for the exact XSoma arm-swing model
+and contract. Native and Python outputs matched on all 803 recorded frames.
+The lab ran the disabled and deadline checks on that build before the powered
+trial. The published ZIP contains only the policy, contract and checksums.
+The stock MacMimic binding result and the policy's hardware qualification
+flag remain unchanged.
+
 ## Replay on a Mac with MacMimic
 
 Run from the XSoma root. The MacMimic environment needs its usual editable package, MuJoCo,
@@ -234,4 +242,5 @@ directions, reverse, walking turns and release without resets.
 The [runtime comparison](../results/opensprite/upstream_history_replay.json) matched all
 1,850 simulated frames within 1.2e-6 maximum absolute action difference.
 The results in this section cover flat-floor simulation and recorded inputs.
-Pushes, sensor delays and physical deployment remain unverified. Hardware qualification is false.
+Pushes, sensor delays and physical deployment remain unverified for this
+flat-ground actor. Hardware qualification is false.

@@ -1,0 +1,118 @@
+{
+  "date": "2026-12-16",
+  "trial": "trial-Nq6pDT",
+  "robot": "OpenSprite v5",
+  "host_platform": "Jetson Orin Nano",
+  "policy_hz": 50,
+  "policy_commit": "900812256158d30ec2d6c6ef09f4c0fc8d271025",
+  "sha256": {
+    "policy.onnx": "4611dee34a73f066dd8d864a2c906050abfba8e88d4fea26f1b857a0b64b1db1",
+    "contract.json": "2f0d3e9a37f9f55dee6646f814f88e3c14da310d09738ff15302c2559902b222",
+    "run_supermimic_commissioning.py": "0f1a30916eea33a19c2a3349bf5caa4e6ffc2019bb55ea2743cec88b42f552e4",
+    "sprite_supermimic_protected_ipc": "4c2ff2e29268a9ca621b844746cef7416f4dc5047903c7827a1e63cc183b76d2",
+    "sprite_can_shadow": "a9bcc8521ec732f17fe7b905ee71e19315fa372da3465094006348fa9f077f5b"
+  },
+  "offline_replay": {
+    "frames": 803,
+    "passed": true,
+    "native_vs_python_max_abs_error": {
+      "obs": 0.0,
+      "raw": 0.0,
+      "action": 0.0,
+      "target": 0.0
+    }
+  },
+  "disabled_checks": {
+    "trial-WobMJO/disabled": {
+      "mode": "disabled",
+      "passed": true,
+      "motor_enable_attempts": 0,
+      "final_disabled_count": 31,
+      "can_errors": []
+    },
+    "trial-WobMJO/fault": {
+      "mode": "deadline_fault",
+      "passed": false,
+      "motor_enable_attempts": 0,
+      "final_disabled_count": 31,
+      "can_errors": [
+        "CAN feedback timestamp regressed for right_ankle_motor_a"
+      ]
+    },
+    "trial-L8HbWH/fault": {
+      "mode": "deadline_fault",
+      "passed": true,
+      "motor_enable_attempts": 0,
+      "final_disabled_count": 31,
+      "can_errors": [
+        "SuperMimic oldest-feedback 20 ms deadline exceeded"
+      ]
+    }
+  },
+  "commissioning": {
+    "mode": "powered",
+    "passed": false,
+    "failure": "CAN 2: ['Xbox operator disable request']; actor 1: Xbox operator disable request",
+    "hardware_qualified": false,
+    "powered_walking_ready": false,
+    "command_source": "xbox_control",
+    "operator_events": [
+      "WAITING_FOR_ENABLE",
+      "POLICY_DIRECT",
+      "ENABLED_31",
+      "XBOX_READY",
+      "OPERATOR_DISABLE",
+      "DISABLED_31"
+    ],
+    "operator_disable_requested": true,
+    "motor_enable_attempts": 31,
+    "final_disabled_count": 31,
+    "planned_duration_s": 326.0,
+    "recorded_frames": 6619,
+    "recorded_frame_span_s": 132.36,
+    "xbox_open_frame_zero_based": 1002
+  },
+  "command_ranges": {
+    "vx_m_s": [
+      -0.200002,
+      0.338428
+    ],
+    "vy_m_s": [
+      -0.289999,
+      0.262002
+    ],
+    "yaw_rate_rad_s": [
+      -0.536,
+      0.619233
+    ]
+  },
+  "can": {
+    "passed": false,
+    "policy_state_count": 6620,
+    "policy_target_count": 6619,
+    "coherent_action_groups": 6618,
+    "deadline_misses": 0,
+    "oldest_feedback_to_target_accept_max_ms": 7.29879,
+    "errors": [
+      "Xbox operator disable request"
+    ]
+  },
+  "action_tx_audit": {
+    "passed": true,
+    "groups": 6618,
+    "motor_dispatches": 205158,
+    "whole_group_driver_span_max_ms": 0.283977,
+    "per_bus_hardware_span_max_ms": 1.002,
+    "actor_target_to_driver_upper_max_ms": 0.960423,
+    "accept_to_driver_upper_max_ms": 0.477147,
+    "oldest_feedback_to_driver_upper_max_ms": 7.674396,
+    "physical_tx_delay_upper_max_ms": 2.639834,
+    "final_disabled_count": 31
+  },
+  "source_log_sha256": {
+    "native.bin.inputs": "c5d0078df90b4b3269a74d5fac574a439dbee9966026070a5bed970f0d5226d7",
+    "can.json": "7bde2a98e8755540771d54d910691d2e90575b101538ad6afd294d89fbcfaf82",
+    "commissioning.json": "11ec88addc819d9c3350139406f72da222ca40427610e209f9d726ddfe850f61",
+    "action-tx-audit.json": "e9de58c0e399c4e26f5f2b963a2fdc7d15829a412e9587686c8b7e89c84650f0"
+  }
+}
