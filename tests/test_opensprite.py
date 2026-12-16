@@ -18,17 +18,73 @@ import mlx.core as mx
 import mujoco
 import numpy as np
 
-from xsoma.opensprite import train
+from xsoma.opensprite import terrain, train
 from xsoma.opensprite.assets import ACTOR_DIM, FRAME, HISTORY, J, OBS_SCALE, Q0, actor_input, robot, scene
 from xsoma.opensprite.sim import SpriteSim, frame
 from xsoma.sim import NbData, SimCfg
+from xsoma.terrain import height
 
 
 @pytest.fixture(scope="module")
 def sim():
-    sim = SpriteSim(SimCfg(num_envs=32))
+    sim = SpriteSim(SimCfg(num_envs=32, terrain="plane"))
     yield sim
     sim.engine.close()
+
+
+def test_sprite_heightfield():
+    field = terrain.generate(91)
+    np.testing.assert_array_equal(field.heights, terrain.generate(91).heights)
+    assert not np.array_equal(field.heights, terrain.generate(92).heights)
+    np.testing.assert_array_equal(np.bincount(field.types.ravel()), [8, 6, 4, 2])
+    windows = np.lib.stride_tricks.sliding_window_view(field.heights, (3, 3))
+    assert np.ptp(windows, axis=(-2, -1)).max() <= 12
+    for (i, j), kind in np.ndenumerate(field.types):
+        x, y = np.rint((field.origins[i, j, :2] - field.x0) / field.cfg.horizontal_scale).astype(int)
+        assert not field.heights[x-2:x+3, y-2:y+3].any()
+        assert np.abs(field.heights[x-40:x+40, y-40:y+40]).max() == (0, 3, 6, 12)[kind]
+
+    # Compare the reward surface with independent MuJoCo rays off the grid.
+    m = terrain.replay_model(field)
+    d = mujoco.MjData(m)
+    mujoco.mj_forward(m, d)
+    xy = np.random.default_rng(11).uniform([0., 0.], [40., 32.], (128, 2))
+    rays = [1 - mujoco.mj_rayHfield(m, d, m.geom("terrain").id, np.r_[p, 1.], np.array([0., 0., -1.]))
+            for p in xy]
+    z = height(jnp.array(field.heights_m), field.x0, field.cfg.horizontal_scale, *jnp.array(xy.T))
+    np.testing.assert_allclose(z, rays, atol=1e-6)
+
+
+def test_metal_terrain_contacts():
+    sim = SpriteSim(SimCfg(num_envs=32, terrain="mix", seed=91))
+    try:
+        # Drop identical robots over plateaus on both sides of zero. A residual
+        # plane would stop the second group before it reached the pit floor.
+        field = sim.terrain
+        q = np.tile(sim.m.key_qpos[0], (sim.N, 1)).astype("f")
+        q[:, 2] += .015
+        for i, sign in enumerate((1, -1)):
+            windows = np.lib.stride_tricks.sliding_window_view(sign * field.heights, (4, 4))
+            center = np.argwhere(windows.min(axis=(-2, -1)) >= 10)[0] + 1.5
+            q[i::2, :2] = center * sim.hs + sim.x0
+        v = np.zeros((sim.N, sim.m.nv), "f")
+        state = NbData(q, v, v)
+        for _ in range(10):
+            state = sim.advance(state, np.zeros((sim.N, J), "f"), np.tile([1., 0., 0., 0.], (sim.N, 1)))
+        z = state.qpos[:, 2]
+        assert np.all(z[::2] - z[1::2] > .016)
+        assert np.all(z[1::2] < sim.m.key_qpos[0, 2] - .007)
+
+        initial = sim.init(jax.random.key(10))
+        xy = np.asarray(initial.data.qpos[:, :2])
+        assert len(np.unique(xy, axis=0)) > 1
+        assert (xy[:, None] == sim.origins[None, :, :2]).all(-1).any(-1).all()
+        # The border is still supported by the field but outside the task.
+        outside = initial.data._replace(qpos=initial.data.qpos.at[0, 0].set(-.5))
+        nxt, tr = jax.jit(sim.step)(initial._replace(data=outside), jnp.zeros((sim.N, J)))
+        assert tr.done[0] and nxt.t[0] == 0 and nxt.data.qpos[0, 0] > 0
+    finally:
+        sim.engine.close()
 
 
 def test_control_step(sim):
@@ -87,6 +143,7 @@ def test_train_actor(tmp_path, monkeypatch):
                                      "--envs", "64", "--wm-batch", "64", "--pi-batch", "32", "--horizon", "4"])
     train.main()
     meta = json.loads((tmp_path / "ckpt/000004.json").read_text())
+    assert meta["terrain"] == "mix" and meta["max_height_mm"]["pits_and_bumps"] == 12
     assert meta["control_profile_sha256"] == robot.source.CONTROL_PROFILE_SHA256
     assert meta["policy_updates"] and np.isfinite(meta["imagined_return"])
     with np.load(tmp_path / "ckpt/000004.npz") as z:

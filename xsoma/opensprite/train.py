@@ -78,7 +78,7 @@ class SpriteLearner(Learner):
 def configure(args):
     c = train.config(args)
     c.clearance = args.clearance
-    c.terrain = "plane"
+    c.terrain = args.terrain
     c.action_noise = 0.18
     c.pi_lr, c.wm_lr = 0.003, 0.004
     c.wm_hidden = "384,384"
@@ -94,6 +94,7 @@ def main():
     p.add_argument("--iters", type=int, default=500)
     p.add_argument("--log-every", type=int, default=50)
     p.add_argument("--seed", type=int, default=49)
+    p.add_argument("--terrain", choices=("mix", "plane"), default="mix")
     p.add_argument("--envs", type=int, default=1024)
     p.add_argument("--wm-batch", type=int, default=1024)
     p.add_argument("--pi-batch", type=int, default=384)

@@ -1,4 +1,4 @@
-"""OpenSprite flat-ground velocity tracking using the MacMimic control contract."""
+"""OpenSprite velocity tracking using the MacMimic control contract."""
 
 import threading
 from typing import NamedTuple
@@ -12,7 +12,7 @@ from ..kin import Kinematics
 from ..rot import quat_to_mat
 from ..sim import NbData, Sim, _points
 from ..train import XSoma
-from . import assets, engine
+from . import assets, engine, terrain
 from .assets import HISTORY, J, OBS_SCALE, Q0, actor_input, robot
 
 
@@ -68,6 +68,16 @@ class SpriteSim(Sim):
 
     def __init__(self, cfg):
         self.cfg, self.N = cfg, cfg.num_envs
+        self.metadata = dict(self.metadata, terrain=cfg.terrain)
+        if cfg.terrain == "mix":
+            self.terrain = terrain.generate(cfg.seed)
+            self.heights = self.terrain.heights_m.astype(np.float32)
+            self.x0, self.hs = self.terrain.x0, self.terrain.cfg.horizontal_scale
+            self.origins = self.terrain.origins.reshape(-1, 3).astype(np.float32)
+            self.metadata.update(terrain_seed=cfg.seed, max_height_mm=dict(zip(terrain.KINDS, terrain.MAX_MM)),
+                                 tile_counts=dict(zip(terrain.KINDS, terrain.COUNTS)))
+        elif cfg.terrain != "plane":
+            raise ValueError(f"Unknown OpenSprite terrain {cfg.terrain}")
         self.m = m = engine.model()
         self.reward_cfg = task.RewardCfg(tracking_lin_vel=3., tracking_ang_vel=1.5, alive=6.,
                                          action_rate=-0.35, pose=-0.6, feet_phase=0., close_feet_xy=0.,
@@ -80,7 +90,7 @@ class SpriteSim(Sim):
         # The runtime ends a rollout when the pelvis drops below 25 cm.
         self.coll_local = np.zeros((1, 3), np.float32)
         self.coll_radius, self.coll_frame = np.array([.25]), np.array([4])
-        self.engine = engine.build(m, self.N)
+        self.engine = engine.build(m, self.N, self.terrain)
         self.lock = threading.Lock()
 
     def advance(self, data, action, xi):
@@ -98,6 +108,9 @@ class SpriteSim(Sim):
         kq, kv, kn = jax.random.split(key, 3)
         noisy = jax.random.bernoulli(kn, .75, (self.N, 1))
         q = jnp.broadcast_to(jnp.asarray(self.m.key_qpos[0], jnp.float32), (self.N, self.m.nq))
+        if self.terrain is not None:
+            tile = jax.random.randint(jax.random.fold_in(key, 1), (self.N,), 0, len(self.origins))
+            q = q.at[:, :3].add(jnp.asarray(self.origins)[tile])
         q = q.at[:, 7:].add(noisy * jax.random.uniform(kq, (self.N, J), minval=-.04, maxval=.04))
         v = jnp.zeros((self.N, self.m.nv))
         v = v.at[:, :6].set(noisy * jax.random.uniform(kv, (self.N, 6), minval=-.3, maxval=.3))
@@ -121,7 +134,12 @@ class SpriteSim(Sim):
         R = quat_to_mat(q[:, 3:7])
         bad = ~(jnp.isfinite(q).all(-1) & (jnp.abs(v) < 1000).all(-1))
         t = s.t + 1
-        done = bad | (q[:, 2] < .25) | (R[:, 2, 2] < .3) | (t >= 1000)
+        height = q[:, 2] - self.height(s.world.heights, q[:, 0], q[:, 1])
+        done = bad | (height < .25) | (R[:, 2, 2] < .3) | (t >= 1000)
+        if self.terrain is not None:
+            # Reset on entering the flat border, well before the physical field ends.
+            extent = self.terrain.cfg.tile * np.array(self.terrain.types.shape, np.float32)
+            done |= ((q[:, :2] < 0) | (q[:, :2] >= extent)).any(-1)
         next_data = jax.tree.map(lambda new, old: jnp.where(done[:, None], new, old), self.reset_data(kr), data)
         first = frame(next_data, jnp.where(done[:, None], 0., action))
         hist = jnp.concatenate((s.history[:, 1:], first[:, None]), 1)

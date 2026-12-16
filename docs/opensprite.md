@@ -1,13 +1,18 @@
 # OpenSprite v5 velocity tracking on Apple silicon
 
-Use the [included ONNX package](../results/opensprite/actor) for **offline simulation**.
+Use the [mixed-terrain actor](../results/opensprite/mix/actor) or the
+[flat-ground actor](../results/opensprite/actor) for **offline simulation**.
 Training starts from random weights. MacMimic provides the 31-joint robot, control data, scene,
 contract format and replay code. The trainer loads no motion bank or pretrained policy.
 
 ## Lab replay check
 
-This fork contains the selected iteration-1,000 actor in `results/opensprite/actor`.
-Keep it separate from the original 100k package. The [MacMimic Jetson build](https://github.com/TonyInvent/MacMimic/blob/8b3b06bd76daf5848f8d8e398f7a33373b6f5a18/sim2real/build-jetson.sh)
+The featured [iteration-1,000 policy ZIP](https://github.com/TonyInvent/xsoma-opensprite/raw/main/results/opensprite/mix/opensprite-mix-1000.zip)
+contains `policy.onnx`, `contract.json` and `SHA256SUMS`. The same files live in
+`results/opensprite/mix/actor`. Always pass that directory explicitly to the lab script.
+Omitting `--package` selects the original flat-ground example.
+
+Keep the XSoma policy separate from MacMimic's 100k package. The [MacMimic Jetson build](https://github.com/TonyInvent/MacMimic/blob/8b3b06bd76daf5848f8d8e398f7a33373b6f5a18/sim2real/build-jetson.sh)
 selects the 100k actor explicitly. Its previous hardware records apply only to that bundle.
 
 The following check runs on a machine with an existing MacMimic checkout, its runtime
@@ -17,12 +22,12 @@ interpreter with those dependencies on the lab machine.
 
 ```sh
 export MACMIMIC_ROOT="$HOME/mac_mimic"
-(cd results/opensprite/actor && shasum -a 256 -c SHA256SUMS)
-python3 tools/opensprite_lab_replay.py
+(cd results/opensprite/mix/actor && shasum -a 256 -c SHA256SUMS)
+python3 tools/opensprite_lab_replay.py --package results/opensprite/mix/actor
 ```
 
 On Linux, `sha256sum -c SHA256SUMS` also works in the actor directory.
-The [reference output](../results/opensprite/lab-replay.json) records the model, contract
+The [reference output](../results/opensprite/mix/lab-replay.json) records the model, contract
 and fixture digests. The script checks the control profile and replays 803 fixed inputs
 from MacMimic with raw action history and the 100-frame pose handoff. It opens no devices.
 The recorded states do not respond to the new model's actions. This tests inference and
@@ -44,7 +49,20 @@ for other locations.
 ```sh
 export MACMIMIC_ROOT="$HOME/mac_mimic"
 py="$MACMIMIC_ROOT/.venv/bin/python"
-pkg="$PWD/results/opensprite/actor"
+pkg="$PWD/results/opensprite/mix/actor"
+"$py" -m xsoma.opensprite.directions "$pkg"
+```
+
+This replays the [featured video](../results/opensprite/mix/directions.mp4) commands
+on map 2031 in CPU MuJoCo. The program prints mean forward and lateral velocities
+in m/s and yaw rate in rad/s for each phase. It runs headlessly and stops on a fall.
+See the [recorded commands and measurements](../results/opensprite/mix/directions.json)
+for the start pose, ramp timing and averaging windows. Engine and platform
+differences can affect contact dynamics over a long sequence.
+
+For the separate MacMimic flat-ground Xbox sequence and random command benchmark, run
+
+```sh
 "$py" "$MACMIMIC_ROOT/tools/opensprite_control.py" "$pkg" --sequence
 mkdir -p runs
 "$py" -m xsoma.opensprite.benchmark "$pkg" --out runs/replay.json
@@ -65,14 +83,18 @@ commands when the XSoma environment already exists.
 uv venv --python 3.12 .venv
 uv pip install -r requirements-mac.txt
 run="$PWD/runs/sprite-$(date +%Y%m%d-%H%M%S)"
-.venv/bin/python -m xsoma.opensprite.train --log-dir "$run" --iters 1000
+.venv/bin/python -m xsoma.opensprite.train --log-dir "$run" --iters 1000 --terrain mix --seed 50
 pkg="$run/actor"
 "$py" -m xsoma.opensprite.export "$run/ckpt/001000.npz" "$pkg"
 "$py" -m xsoma.opensprite.benchmark "$pkg"
+"$py" -m xsoma.opensprite.benchmark "$pkg" --terrain mix --count 32 --seed 2029
 (cd "$MACMIMIC_ROOT" && "$py" tools/opensprite_validation/upstream_history.py "$pkg")
 ```
 
-For a shorter run, omit `--iters 1000` and export `ckpt/000500.npz`. The exporter
+Training defaults to `--terrain mix` and seed 49. The selected mixed actor uses seed 50.
+Use `--terrain plane --seed 49` for the original
+flat-ground setup. The benchmark defaults to the flat plane for compatibility with
+MacMimic's Xbox replay. For a shorter run, omit `--iters 1000` and export `ckpt/000500.npz`. The exporter
 expects full-history checkpoints. The earlier 201-feature weights have a different
 first layer. Their [ONNX package and results](../results/opensprite/pooled) remain available
 for comparison and can be replayed directly.
@@ -82,6 +104,42 @@ ONNX output against NumPy and MacMimic's offline policy contract. The upstream h
 feeds simulated joint and IMU samples to the original observation builder. To record the
 sequence, set `FFMPEG` to the encoder path if needed and run
 `"$py" "$MACMIMIC_ROOT/tools/opensprite_control.py" "$pkg" --video "$run/replay.mp4"`.
+
+## Mixed terrain
+
+OpenSprite stands 0.95 m tall. Its foot collision boxes measure 104 × 44 mm.
+The map uses 100 mm horizontal spacing, 1 mm height increments and 20 shuffled
+8 × 8 m tiles. The maximum deviation from level is 12 mm, about 1.3% of robot
+height. The robot's physical obstacle limit remains untested.
+
+| Surface | Reset probability | Height relative to level |
+|---|---:|---:|
+| Flat | 40% | 0 mm |
+| Light roughness | 30% | ±3 mm |
+| Moderate roughness | 20% | ±6 mm |
+| Shallow pits and bumps | 10% | 8–12 mm down or up |
+
+Every reset samples a tile uniformly and starts on its central 0.4 × 0.4 m level
+patch. A robot can cross seams, so the percentages describe starts, not time spent.
+Pits and bumps have 0.2–0.5 m plateaus with 0.1 m transitions and at least two
+zero-height grid samples between features. They have no vertical steps.
+Training uses one map per run with seed `42 + training seed`.
+
+NablaEngine uses analytic heightfield contacts in place of the infinite plane.
+The world model and reward use the same map for pelvis height and sole clearance.
+The actor receives no map or new sensor channels. During collection the pelvis
+threshold is relative to the local ground. CPU evaluation uses MacMimic's original
+fall check, including its absolute 0.25 m pelvis threshold.
+
+For [paired comparisons](../results/opensprite/mix), run the mixed benchmark on
+both packages with seeds 2029 and 2030, using a different `--out` file for each run.
+Each seed generates a fresh heightfield and 32 OpenSprite-range commands with
+planar speed at least 0.2 m/s. Each command runs for five seconds from the same
+tile center for both policies, once per surface type. The flat tile is a level
+heightfield. Its contact solver can differ from the infinite plane.
+`peak_ground_mm` uses downward rays beneath the two foot centers at 50 Hz.
+It measures terrain traversed, including during swing, and does not certify contact.
+The final comparison uses a separate map with `--seed 2031 --count 64`.
 
 ## How the port works
 
@@ -108,8 +166,10 @@ sequence, set `FFMPEG` to the encoder path if needed and run
 - In training logs, `reward` is the mean linear velocity tracking score and `avg_len` smooths
   the age of active episodes. Use the separate CPU MuJoCo benchmark for tracking and falls.
 
-## Results on an M4 Pro
+## Flat-ground results on an M4 Pro
 
+The [flat-ground model ZIP](https://github.com/TonyInvent/xsoma-opensprite/raw/main/results/opensprite/opensprite-full-1000.zip)
+and [Xbox replay](../results/opensprite/replay.mp4) remain available for comparison.
 The [training run](../results/opensprite/train.jsonl) used seed 49. Wall time starts at
 trainer entry and includes setup with local caches and 16 initial collection steps.
 It excludes imports, installation, export and evaluation. Cold builds and independent
@@ -126,8 +186,9 @@ foot-box corner over the last three seconds at 0.63 m/s, sampled at 50 Hz.
 
 ### Command tracking
 
-Run `"$py" -m xsoma.opensprite.benchmark "$pkg" --count 128 --seed 2027` and
-repeat with seed 2028 and a separate `--out` file. Each seed tests 128 commands per
+For the published flat-ground baseline, set `pkg="$PWD/results/opensprite/actor"`.
+Run `"$py" -m xsoma.opensprite.benchmark "$pkg" --count 128 --seed 2027 --out runs/flat-2027.json`
+and repeat with seed 2028 and a separate `--out` file. Each seed tests 128 commands per
 range, resetting the MacMimic CPU MuJoCo scene before each five-second trial.
 Steady MAE compares each trial's final two-second mean velocity to its target.
 The three columns report forward, lateral and yaw errors. The linked data also include
@@ -157,5 +218,5 @@ The [37-second replay](../results/opensprite/replay.mp4) covers forward, both la
 directions, reverse, walking turns and release without resets.
 The [runtime comparison](../results/opensprite/upstream_history_replay.json) matched all
 1,850 simulated frames within 1.2e-6 maximum absolute action difference.
-These tests cover flat-floor simulation and recorded inputs. Uneven ground, pushes,
-sensor delays and physical deployment remain unverified. Hardware qualification is false.
+The results in this section cover flat-floor simulation and recorded inputs.
+Pushes, sensor delays and physical deployment remain unverified. Hardware qualification is false.

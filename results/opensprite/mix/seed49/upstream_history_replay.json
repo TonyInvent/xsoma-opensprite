@@ -1,0 +1,9 @@
+{
+  "frames": 1850,
+  "max_abs_action_difference": 1.1920928955078125e-06,
+  "cpu_inference_ms_p50": 0.026916,
+  "cpu_inference_ms_p95": 0.036148099999999996,
+  "model_sha256": "837e2224ec755ea5f6a1ba33cacc197a4571b2b2a7f318ec30f0a8a9763b26d8",
+  "completed": true,
+  "source": "upstream PolicyObservationHistory on simulated joint and IMU feedback"
+}

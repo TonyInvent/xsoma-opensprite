@@ -10,6 +10,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 import numpy as np
+from nablaengine import terrain as nb_terrain
 from nablaengine.envs import convert
 from nablaengine.metal import ffi
 from nablaengine.metal.engine import MetalEngine
@@ -17,15 +18,11 @@ from nablaengine.metal.ffi_source import metal_source
 
 from ..mac.build import prepare
 from .assets import scene, robot
+from .terrain import collision_spec, ground_model
 
 
 def model():
-    spec = scene.scene_spec()
-    for g in list(spec.geoms):
-        if not g.contype and not g.conaffinity:
-            spec.delete(g)
-    for mesh in list(spec.meshes):
-        spec.delete(mesh)
+    spec = collision_spec()
     original = spec.compile()
     m = convert.to_engine(spec.to_xml(), assets={}).model
     scene.apply_options(m)
@@ -39,17 +36,26 @@ def model():
     return m
 
 
-def generate(m, d):
+def generate(m, d, terrain=None):
     if version("nablaengine") != "1.0.5":
         raise RuntimeError("OpenSprite Metal translation requires nablaengine==1.0.5")
     os.environ["DK_ENGINE"] = "forest"
     ffi.metal_defaults(True)
     pairs = np.flatnonzero(m.pair_geom1 == m.geom("terrain").id).tolist()
-    src, consts, defs, meta = metal_source(m, pairs, "robot/" + robot.COM_BODY, max_contacts=32, max_rows=192)
+    # The plane supplies pair parameters only. Terrain builds replace its contacts.
+    cfg = nb_terrain.TerrainConfig(geoms="body", floor=False, mode="analytic") if terrain is not None else None
+    src, consts, defs, meta = metal_source(m, pairs, "robot/" + robot.COM_BODY, max_contacts=32, max_rows=192,
+                                          terrain=cfg)
     # Above 32 bodies the ancestry masks are 64-bit. The loader supplies
     # pairs of 32-bit words, the bundled Metal constant emitter only handles uint.
     assert m.nbody == 33 and "DKC unsigned long long c_ancmask[NB]" in src
     src = src.replace("DKC unsigned long long c_ancmask[NB]", "DKC unsigned int c_ancmask[2 * NB]")
+    if terrain is not None:
+        # Both self-collision and terrain boxes emit sink_put with distinct f3
+        # types. A shared preprocessor guard otherwise removes tccd's overload.
+        start = src.index("namespace tccd {")
+        end = src.index("}  // namespace tccd", start)
+        src = src[:start] + src[start:end].replace("CSINK_DEFINED", "TCCD_CSINK_DEFINED") + src[end:]
     (d / "engine.cu").write_text(src)
     consts.tofile(d / "consts.bin")
     meta.update(gu_words=ffi._gu_words(src, m.nu))
@@ -69,11 +75,14 @@ def generate(m, d):
     decl = "constant ulong c_ancmask[33] = {" + ", ".join(f"{x}ul" for x in masks) + "};"
     shader = shader.replace(match[0], decl)
     shader = shader.replace("__ffsll(hb)", "((uint)hb ? __ffs((uint)hb) : (hb ? 32 + __ffs((uint)(hb >> 32)) : 0))")
+    if terrain is not None:
+        surface = nb_terrain.Terrain.from_model(ground_model(terrain))
+        shader = ffi._terrain_text(surface.pack()) + shader
     path.write_text(shader)
     return path
 
 
-def build(m, n):
+def build(m, n, terrain=None):
     with TemporaryDirectory() as tmp:
         d = Path(tmp)
-        return MetalEngine(generate(m, d), d, n, nsub=robot.DECIMATION)
+        return MetalEngine(generate(m, d, terrain), d, n, nsub=robot.DECIMATION)

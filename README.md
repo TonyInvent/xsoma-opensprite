@@ -1,28 +1,43 @@
 # XSoma for OpenSprite v5
 
-Train a 31-joint velocity tracker from scratch on Apple silicon with NablaEngine Metal,
-MLX and [MacMimic](https://github.com/TonyInvent/MacMimic). The actor uses all ten
-frames of joint and IMU history in a **993 → 512 → 256 → 128 → 31** network.
-On an M4 Pro, iteration 500 took **61 seconds** and the included iteration-1,000
-actor took **122 seconds**. Both finished a 37-second Xbox replay and 512 five-second
-random command trials in flat-ground MuJoCo.
-
 <p align="center">
-  <a href="results/opensprite/replay.mp4">
-    <img src="results/opensprite/replay.webp" width="640" alt="OpenSprite v5 following Xbox commands in MuJoCo for 37 seconds, walking forward, strafing in both directions, reversing, turning and stopping">
+  <a href="results/opensprite/mix/directions.mp4">
+    <img src="results/opensprite/mix/directions.webp" width="864" alt="OpenSprite walks forward and backward, strafes, pivots and turns while walking on uneven ground. Insets show the path, feet and terrain heights.">
   </a>
 </p>
-<p align="center"><sub>OpenSprite v5 · Iteration 1,000 · 37 seconds of continuous MuJoCo simulation · No resets</sub></p>
+<p align="center"><strong>37 seconds on uneven ground</strong> · MuJoCo · One continuous run · No resets or heading correction</p>
 
-[Download the iteration-1,000 model (ZIP)](https://github.com/TonyInvent/xsoma-opensprite/raw/main/results/opensprite/opensprite-full-1000.zip) ·
-[Watch the MP4](results/opensprite/replay.mp4) · [Train and evaluate](docs/opensprite.md) ·
-[ONNX and contract](results/opensprite/actor) · [Lab replay check](docs/opensprite.md#lab-replay-check)
+**[Watch the 720p video](results/opensprite/mix/directions.mp4)** ·
+**[Download the policy ZIP](https://github.com/TonyInvent/xsoma-opensprite/raw/main/results/opensprite/mix/opensprite-mix-1000.zip)** ·
+[ONNX and contract](results/opensprite/mix/actor) · [Run the demo](docs/opensprite.md#replay-on-a-mac-with-macmimic) ·
+[Results](results/opensprite/mix)
 
-> **Simulation and recorded input only.** MacMimic's Jetson launcher uses its own 100k
-> actor. The supplied XSoma weights have no hardware qualification and the current
-> MacMimic bundle validator rejects their model identity.
+One policy drives all 31 joints. It walks forward and backward, strafes both ways,
+pivots in place, then turns while walking and comes to a stop. Watch the top view
+at **10 s** for lateral motion and **25 s** for the transition from pivots to walking turns.
+The foot view shows the ground beneath each foot. The bottom row compares commanded
+velocities with a rolling half-second average.
 
-The [G1 Mac port](docs/mac.md) remains available separately.
+The featured policy trained from scratch in **137.2 seconds** on an M4 Pro
+(1,000 iterations, seed 50). NablaEngine runs physics on Metal, MLX trains the
+networks and [MacMimic](https://github.com/TonyInvent/MacMimic) supplies the robot
+and runtime. The **993 → 512 → 256 → 128 → 31** actor uses ten frames of joint
+and IMU history, previous actions and the current velocity command at 50 Hz.
+It receives no terrain map.
+
+In [72 separate direction trials](results/opensprite/mix#direction-tests), OpenSprite
+finished every trial with the correct direction of motion. Reverse speed overshot
+the command, averaging **0.38 m/s** for a **0.30 m/s** request. The
+[held-out comparison](results/opensprite/mix#held-out-map) still favors the
+flat-trained baseline for overall planar tracking accuracy.
+
+> **Simulation and recorded inputs only.** MacMimic's Jetson launcher uses its own
+> 100k actor. Its hardware bundle validator rejects this model identity.
+> See the [offline replay check](docs/opensprite.md#lab-replay-check).
+
+[Train on mixed terrain](docs/opensprite.md#train-export-and-verify) ·
+[Flat-ground baseline](docs/opensprite.md#flat-ground-results-on-an-m4-pro) ·
+[Flat-ground replay](results/opensprite/replay.mp4) · [G1 Mac port](docs/mac.md)
 
 ## Upstream XSoma
 

@@ -96,6 +96,11 @@ def export(checkpoint, destination):
     binary = graph(layers)
     error = parity(layers, binary)
     contract.pop("reference_sha256", None)
+    contract["training_terrain"] = meta.get("terrain", "plane")
+    if "terrain_seed" in meta:
+        contract.update(terrain_seed=meta["terrain_seed"], tile_counts=meta["tile_counts"])
+    if "max_height_mm" in meta:
+        contract["max_height_mm"] = meta["max_height_mm"]
     contract.update(iteration=meta["it"], training_run=checkpoint.parent.parent.name,
                     checkpoint_sha256=sha(checkpoint), policy_onnx_sha256=hashlib.sha256(binary).hexdigest(),
                     parity_max_abs_error=error, hardware_qualified=False, algorithm="XSoma",
