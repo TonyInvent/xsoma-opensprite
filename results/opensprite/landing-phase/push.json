@@ -1,0 +1,348 @@
+{
+  "sha256": "672817421174597a970d75cedb7cdfbc2f629e90037b0f12e6ce77c957b96f83",
+  "impulse_Ns": 4,
+  "summary": {
+    "trials": 24,
+    "completed": 24,
+    "peak_tilt_deg": 3.50083882075749,
+    "final_xy_error_m_s": 0.005094965311370767
+  },
+  "trials": [
+    {
+      "command": [
+        0,
+        0,
+        0
+      ],
+      "force_N": [
+        -40.0,
+        0.0
+      ],
+      "fallen": false,
+      "peak_tilt_deg": 5.245587104137164,
+      "final_xy_error_m_s": 0.0019286589626702842
+    },
+    {
+      "command": [
+        0,
+        0,
+        0
+      ],
+      "force_N": [
+        40.0,
+        0.0
+      ],
+      "fallen": false,
+      "peak_tilt_deg": 7.663419640652245,
+      "final_xy_error_m_s": 0.00933512169951732
+    },
+    {
+      "command": [
+        0,
+        0,
+        0
+      ],
+      "force_N": [
+        0.0,
+        -40.0
+      ],
+      "fallen": false,
+      "peak_tilt_deg": 0.6905438243166419,
+      "final_xy_error_m_s": 0.0003728434512212127
+    },
+    {
+      "command": [
+        0,
+        0,
+        0
+      ],
+      "force_N": [
+        0.0,
+        40.0
+      ],
+      "fallen": false,
+      "peak_tilt_deg": 0.4002566054106956,
+      "final_xy_error_m_s": 0.0005029904150789867
+    },
+    {
+      "command": [
+        0.3,
+        0,
+        0
+      ],
+      "force_N": [
+        -40.0,
+        0.0
+      ],
+      "fallen": false,
+      "peak_tilt_deg": 2.6413556663590714,
+      "final_xy_error_m_s": 0.008783110807916626
+    },
+    {
+      "command": [
+        0.3,
+        0,
+        0
+      ],
+      "force_N": [
+        40.0,
+        0.0
+      ],
+      "fallen": false,
+      "peak_tilt_deg": 3.104152074101992,
+      "final_xy_error_m_s": 0.00912404758096079
+    },
+    {
+      "command": [
+        0.3,
+        0,
+        0
+      ],
+      "force_N": [
+        0.0,
+        -40.0
+      ],
+      "fallen": false,
+      "peak_tilt_deg": 3.9863665808425433,
+      "final_xy_error_m_s": 0.010199157164922739
+    },
+    {
+      "command": [
+        0.3,
+        0,
+        0
+      ],
+      "force_N": [
+        0.0,
+        40.0
+      ],
+      "fallen": false,
+      "peak_tilt_deg": 2.915309203738669,
+      "final_xy_error_m_s": 0.008115253202440734
+    },
+    {
+      "command": [
+        0.5,
+        0,
+        0
+      ],
+      "force_N": [
+        -40.0,
+        0.0
+      ],
+      "fallen": false,
+      "peak_tilt_deg": 3.3265513748379902,
+      "final_xy_error_m_s": 0.004287025990594269
+    },
+    {
+      "command": [
+        0.5,
+        0,
+        0
+      ],
+      "force_N": [
+        40.0,
+        0.0
+      ],
+      "fallen": false,
+      "peak_tilt_deg": 3.5567172266390186,
+      "final_xy_error_m_s": 0.004167341488483623
+    },
+    {
+      "command": [
+        0.5,
+        0,
+        0
+      ],
+      "force_N": [
+        0.0,
+        -40.0
+      ],
+      "fallen": false,
+      "peak_tilt_deg": 3.5505138862121193,
+      "final_xy_error_m_s": 0.003113594317949373
+    },
+    {
+      "command": [
+        0.5,
+        0,
+        0
+      ],
+      "force_N": [
+        0.0,
+        40.0
+      ],
+      "fallen": false,
+      "peak_tilt_deg": 3.541722050399651,
+      "final_xy_error_m_s": 0.003147036983845295
+    },
+    {
+      "command": [
+        -0.2,
+        0,
+        0
+      ],
+      "force_N": [
+        -40.0,
+        0.0
+      ],
+      "fallen": false,
+      "peak_tilt_deg": 4.844151320482793,
+      "final_xy_error_m_s": 0.00476446855668482
+    },
+    {
+      "command": [
+        -0.2,
+        0,
+        0
+      ],
+      "force_N": [
+        40.0,
+        0.0
+      ],
+      "fallen": false,
+      "peak_tilt_deg": 1.9007118121161604,
+      "final_xy_error_m_s": 0.004605552743079204
+    },
+    {
+      "command": [
+        -0.2,
+        0,
+        0
+      ],
+      "force_N": [
+        0.0,
+        -40.0
+      ],
+      "fallen": false,
+      "peak_tilt_deg": 3.7264158734707498,
+      "final_xy_error_m_s": 0.00509836824531068
+    },
+    {
+      "command": [
+        -0.2,
+        0,
+        0
+      ],
+      "force_N": [
+        0.0,
+        40.0
+      ],
+      "fallen": false,
+      "peak_tilt_deg": 4.2534104238764225,
+      "final_xy_error_m_s": 0.0034809536107986224
+    },
+    {
+      "command": [
+        0,
+        0.18,
+        0
+      ],
+      "force_N": [
+        -40.0,
+        0.0
+      ],
+      "fallen": false,
+      "peak_tilt_deg": 3.8129472036980627,
+      "final_xy_error_m_s": 0.00220408747508475
+    },
+    {
+      "command": [
+        0,
+        0.18,
+        0
+      ],
+      "force_N": [
+        40.0,
+        0.0
+      ],
+      "fallen": false,
+      "peak_tilt_deg": 3.420038726364,
+      "final_xy_error_m_s": 0.0034745502779811315
+    },
+    {
+      "command": [
+        0,
+        0.18,
+        0
+      ],
+      "force_N": [
+        0.0,
+        -40.0
+      ],
+      "fallen": false,
+      "peak_tilt_deg": 1.9006187633806135,
+      "final_xy_error_m_s": 0.003043479523170282
+    },
+    {
+      "command": [
+        0,
+        0.18,
+        0
+      ],
+      "force_N": [
+        0.0,
+        40.0
+      ],
+      "fallen": false,
+      "peak_tilt_deg": 4.854392035404341,
+      "final_xy_error_m_s": 0.0031476321169384377
+    },
+    {
+      "command": [
+        0.35,
+        0,
+        -0.4
+      ],
+      "force_N": [
+        -40.0,
+        0.0
+      ],
+      "fallen": false,
+      "peak_tilt_deg": 4.0319052252632845,
+      "final_xy_error_m_s": 0.008555355979970359
+    },
+    {
+      "command": [
+        0.35,
+        0,
+        -0.4
+      ],
+      "force_N": [
+        40.0,
+        0.0
+      ],
+      "fallen": false,
+      "peak_tilt_deg": 3.7041780071690678,
+      "final_xy_error_m_s": 0.006463269091695096
+    },
+    {
+      "command": [
+        0.35,
+        0,
+        -0.4
+      ],
+      "force_N": [
+        0.0,
+        -40.0
+      ],
+      "fallen": false,
+      "peak_tilt_deg": 3.982371755998446,
+      "final_xy_error_m_s": 0.00730476406028609
+    },
+    {
+      "command": [
+        0.35,
+        0,
+        -0.4
+      ],
+      "force_N": [
+        0.0,
+        40.0
+      ],
+      "fallen": false,
+      "peak_tilt_deg": 2.96649531330801,
+      "final_xy_error_m_s": 0.007060503726297692
+    }
+  ]
+}

@@ -1,7 +1,9 @@
 # OpenSprite v5 velocity tracking on Apple silicon
 
-Start with the [Soft Contact actor](../results/opensprite/soft-contact/actor) for
-offline simulation. The [Arm Swing actor](../results/opensprite/arm-swing/actor)
+The latest [Landing Phase actor](../results/opensprite/landing-phase/actor) is a
+simulation candidate. The [offline verification instructions](../results/opensprite/landing-phase#verify-the-download-offline)
+cover its model hash and hardware binding status. The examples below reproduce
+the earlier [Soft Contact actor](../results/opensprite/soft-contact/actor). The [Arm Swing actor](../results/opensprite/arm-swing/actor)
 is the baseline in the [comparison video](../results/opensprite/soft-contact).
 The [previous mixed-terrain actor](../results/opensprite/mix/actor) and
 [flat-ground actor](../results/opensprite/actor) remain available.
@@ -70,7 +72,11 @@ pkg="$PWD/results/opensprite/soft-contact/actor"
 "$py" -m xsoma.opensprite.directions "$pkg"
 ```
 
-This replays the Soft Contact side of the [featured comparison](../results/opensprite/soft-contact#watch-the-comparison)
+To replay Landing Phase instead, run
+`"$py" -m xsoma.opensprite.directions results/opensprite/landing-phase/actor`.
+Compare with the [recorded phase velocities](../results/opensprite/landing-phase/directions.txt).
+
+The example in the code block replays the Soft Contact side of the [featured comparison](../results/opensprite/soft-contact#watch-the-comparison)
 on map 2031 in CPU MuJoCo. The program prints mean forward and lateral velocities
 in m/s and yaw rate in rad/s for each phase. It runs headlessly and stops on a fall.
 See the [command sequence](../results/opensprite/mix/directions.json) for the

@@ -7,6 +7,22 @@
 </p>
 <p align="center"><strong>A · Arm Swing &nbsp; vs &nbsp; B · Soft Contact</strong> &nbsp;·&nbsp; 37 seconds in MuJoCo &nbsp;·&nbsp; Same commands and terrain &nbsp;·&nbsp; No resets</p>
 
+**Latest policy · [Download Landing Phase ZIP](https://github.com/TonyInvent/xsoma-opensprite/raw/main/results/opensprite/landing-phase/opensprite-landing-phase.zip)** ·
+[ONNX and checksums](results/opensprite/landing-phase/actor) ·
+[Results and offline replay](results/opensprite/landing-phase)
+
+Landing Phase reduced mean peak force per landing by **22.6%** versus Soft Contact
+in 128 new MuJoCo trials (339 N to 263 N). Both actors finished all trials.
+In the separate 160-trial selection set, the highest individual touchdown speed
+increased from 0.806 to 1.689 m/s. The video above compares the two earlier policies.
+
+> **Hardware status** — Landing Phase has only been tested in simulation and on
+> recorded inputs. The [Jetson launcher](jetson/scripts/xbox.sh) selects Arm Swing
+> 1000. The [offline check](results/opensprite/landing-phase/lab-replay.json)
+> reports a model identity mismatch with MacMimic's hardware bundle.
+
+### Video · Arm Swing vs Soft Contact
+
 **[Full video · 1080p50](https://github.com/TonyInvent/xsoma-opensprite/raw/main/results/opensprite/soft-contact/comparison.mp4)** ·
 **[Download Soft Contact · ZIP](https://github.com/TonyInvent/xsoma-opensprite/raw/main/results/opensprite/soft-contact/opensprite-soft-contact.zip)** ·
 [ONNX and contract](results/opensprite/soft-contact/actor) ·

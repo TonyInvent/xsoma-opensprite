@@ -1,0 +1,12 @@
+Action                 Forward    Lateral    Yaw rate
+Ready                   -0.006     +0.001     +0.014
+Forward                 +0.548     -0.004     -0.018
+Reverse                 -0.353     -0.015     -0.026
+Strafe left             +0.015     +0.204     -0.000
+Strafe right            -0.003     -0.245     +0.028
+Pivot right             -0.015     -0.004     -0.567
+Pivot left              -0.004     +0.003     +0.539
+Walk + turn right       +0.500     -0.010     -0.444
+Walk + turn left        +0.479     +0.009     +0.432
+Stop                    +0.006     -0.004     -0.006
+Completed 37.00 s without resets

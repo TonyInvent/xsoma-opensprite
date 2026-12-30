@@ -219,8 +219,9 @@ def test_contact_trace():
         e.close()
 
 
-def test_contact_fold():
-    from xsoma.opensprite.finetune import adaptations, actor, fold
+@pytest.mark.parametrize("landing_phase", [False, True])
+def test_contact_fold(landing_phase):
+    from xsoma.opensprite.finetune import CENTERS, adaptations, actor, fold
 
     rng = np.random.default_rng(32)
     dims = [ACTOR_DIM, 32, 16, 16, J]
@@ -228,14 +229,15 @@ def test_contact_fold():
     for i, (width, out) in enumerate(zip(dims, dims[1:])):
         weights[f"avg/{i}/w"] = rng.normal(0, width**-.5, (width, out)).astype("f")
         weights[f"avg/{i}/b"] = rng.normal(0, .2, out).astype("f")
-    params = rng.normal(size=81).astype("f")
+    basis = rng.normal(size=(dims[-2], 2*len(CENTERS))).astype("f") if landing_phase else None
+    params = rng.normal(size=81 + (5*len(CENTERS) if landing_phase else 0)).astype("f")
     a, b, gains = adaptations(params[None])
     obs = rng.normal(size=(16, ACTOR_DIM)).astype("f")
-    actual = np.asarray(actor(fold(weights, params))(mx.array(obs)))
+    actual = np.asarray(actor(fold(weights, params, basis))(mx.array(obs)))
     obs[:, -3:] *= gains[0]
-    raw = np.asarray(actor(weights)(mx.array(obs)))
+    raw = np.asarray(actor(weights, basis)(mx.array(obs)))
     np.testing.assert_allclose(actual, raw @ a[0] + b[0], atol=1e-5)
-    np.testing.assert_allclose(actual[:, 12:], raw[:, 12:], atol=1e-5)
+    np.testing.assert_allclose(actual[:, 12:], raw[:, 12:J], atol=1e-5)
 
 
 def test_substep_costs():
@@ -253,3 +255,18 @@ def test_substep_costs():
     np.testing.assert_allclose(stats[3, 3], .1)
     loss = costs(stats[:, None])
     assert (loss[1:] > loss[0]).all()
+
+
+def test_landing_window_and_target():
+    from xsoma.opensprite.finetune import costs, objective
+
+    trace = np.zeros((50, 4, 10, 2, 3), "f")
+    # Touchdown at 400 ms. Include 458 ms and exclude 460 ms.
+    trace[20:23, :3, :, 0, 0] = 10
+    trace[22, :3, 9, 0, 0] = [320, 160, 240]
+    trace[23, :3, 0, 0, 0] = 480
+    stats = objective(trace, np.zeros((50, 4, 5)), np.zeros((50, 4, 2)), np.zeros((4, 3)), 160.)
+    np.testing.assert_allclose(stats[:, -1], [2, 1, 1.5, 0])
+    loss = costs(stats[:, None], .5)
+    assert loss[1] < loss[2] < loss[0]
+    assert loss[3] > loss[1]
