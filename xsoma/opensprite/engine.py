@@ -36,7 +36,7 @@ def model():
     return m
 
 
-def generate(m, d, terrain=None):
+def generate(m, d, terrain=None, *, contact_trace=False):
     if version("nablaengine") != "1.0.5":
         raise RuntimeError("OpenSprite Metal translation requires nablaengine==1.0.5")
     os.environ["DK_ENGINE"] = "forest"
@@ -78,11 +78,70 @@ def generate(m, d, terrain=None):
     if terrain is not None:
         surface = nb_terrain.Terrain.from_model(ground_model(terrain))
         shader = ffi._terrain_text(surface.pack()) + shader
+    if contact_trace:
+        if terrain is None or os.getenv("DK_METAL_SPLIT") == "0":
+            raise ValueError("Foot traces require the split terrain engine")
+        shader = _trace_shader(shader, m)
     path.write_text(shader)
     return path
 
 
-def build(m, n, terrain=None):
+def build(m, n, terrain=None, *, contact_trace=False):
     with TemporaryDirectory() as tmp:
         d = Path(tmp)
-        return MetalEngine(generate(m, d, terrain), d, n, nsub=robot.DECIMATION)
+        return MetalEngine(generate(m, d, terrain, contact_trace=contact_trace), d, n, nsub=robot.DECIMATION)
+
+
+def _trace_shader(shader, m):
+    """Use the split forward contact buffer for 10 x 2 x (N, closing m/s, slip m/s)."""
+    left, right = (m.geom(f"robot/{side}_foot_collision").id for side in ("left", "right"))
+    # The normal final-substep contact dump would overwrite the first nine samples.
+    start = shader.rindex("  if (k == nsub - 1)\n    for (int c = lane; c < 32;", 0,
+                          shader.index("void post_world_on(threadgroup S& s"))
+    end = shader.index("  __syncwarp();", start)
+    force = shader.index("s.oforce = k == nsub - 1 ? fo : nullptr;", end)
+    compute = shader.index("  int nit = 0;", force)
+    dump = shader.index("  if (k == nsub - 1 && ocon)", compute)
+    warm = shader.index("  for (int i = lane; i < 37; i += 32) owarm", dump)
+    # Project the incoming generalized velocity before the solver integrates it.
+    before = f"""
+  int foot = -1;
+  float vn = 0.f, vt = 0.f, vu = 0.f;
+  if (lane < ncon && g.con_pair[lane] >= {m.npair}) {{
+    uint geom = (c_pword[g.con_pair[lane]] >> 8) & 255u;
+    foot = geom == {left} ? 0 : (geom == {right} ? 1 : -1);
+    for (int j = 0; j < g.con_nd[lane]; ++j) {{
+      float vel = s.qvel[g.con_dof[lane][j]];
+      vn += g.con_J[lane][0][j] * vel;
+      vt += g.con_J[lane][1][j] * vel;
+      vu += g.con_J[lane][2][j] * vel;
+    }}
+  }}
+  __syncwarp();
+"""
+    after = """
+  __syncwarp();
+  for (int side = 0; side < 2; ++side) {
+    float f = foot == side ? max(fo[lane][0], 0.f) : 0.f;
+    float load = simd_sum(f);
+    float closing = simd_max(f > 0.1f ? max(-vn, 0.f) : 0.f);
+    float slip = simd_sum(f * sqrt(vt*vt + vu*vu));
+    if (lane == 0) {
+      auto dst = ocon + (size_t)w * 384 + (k * 2 + side) * 3;
+      dst[0] = load; dst[1] = closing; dst[2] = slip / max(load, 0.001f);
+    }
+  }
+"""
+    height = f"""
+  if (lane < 2 && k == 0) {{
+    int g = lane == 0 ? {left} : {right};
+    auto rot = s.gq[g];
+    float x = rot[1], y = rot[2], z = rot[3], r = rot[0];
+    float h = s.gx[g][2] - fabs(2*(x*z-r*y))*c_gsize[3*g]
+                         - fabs(2*(y*z+r*x))*c_gsize[3*g+1]
+                         - fabs(1-2*(x*x+y*y))*c_gsize[3*g+2];
+    ocon[(size_t)w * 384 + 60 + lane] = h;
+  }}
+"""
+    return (shader[:start] + height + shader[end:compute].replace("k == nsub - 1 ? fo : nullptr", "fo")
+            + before + shader[compute:dump] + after + shader[warm:])

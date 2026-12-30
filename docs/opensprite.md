@@ -1,16 +1,20 @@
 # OpenSprite v5 velocity tracking on Apple silicon
 
-Use the [arm-swing actor](../results/opensprite/arm-swing/actor), the
-[previous mixed-terrain actor](../results/opensprite/mix/actor) or the
-[flat-ground actor](../results/opensprite/actor) for **offline simulation**.
-Training starts from random weights. MacMimic provides the 31-joint robot, control data, scene,
-contract format and replay code. The trainer loads no motion bank or pretrained policy.
+Start with the [Soft Contact actor](../results/opensprite/soft-contact/actor) for
+offline simulation. The [Arm Swing actor](../results/opensprite/arm-swing/actor)
+is the baseline in the [comparison video](../results/opensprite/soft-contact).
+The [previous mixed-terrain actor](../results/opensprite/mix/actor) and
+[flat-ground actor](../results/opensprite/actor) remain available.
+
+MacMimic provides the 31-joint robot, control data, scene, contract format and
+replay code. XSoma trains Arm Swing from random weights. Soft Contact starts
+from the averaged Arm Swing checkpoint and optimizes measured contact costs.
 
 ## Lab replay check
 
-The featured [iteration-1,000 policy ZIP](https://github.com/TonyInvent/xsoma-opensprite/raw/main/results/opensprite/arm-swing/opensprite-swing-1000.zip)
+The [Soft Contact policy ZIP](https://github.com/TonyInvent/xsoma-opensprite/raw/main/results/opensprite/soft-contact/opensprite-soft-contact.zip)
 contains `policy.onnx`, `contract.json` and `SHA256SUMS`. The same files live in
-`results/opensprite/arm-swing/actor`. Always pass that directory explicitly to the lab script.
+`results/opensprite/soft-contact/actor`. Always pass that directory explicitly to the lab script.
 Omitting `--package` selects the original flat-ground example.
 
 Keep the XSoma policy separate from MacMimic's 100k package. The [MacMimic Jetson build](https://github.com/TonyInvent/MacMimic/blob/8b3b06bd76daf5848f8d8e398f7a33373b6f5a18/sim2real/build-jetson.sh)
@@ -23,12 +27,12 @@ interpreter with those dependencies on the lab machine.
 
 ```sh
 export MACMIMIC_ROOT="$HOME/mac_mimic"
-(cd results/opensprite/arm-swing/actor && shasum -a 256 -c SHA256SUMS)
-python3 tools/opensprite_lab_replay.py --package results/opensprite/arm-swing/actor
+(cd results/opensprite/soft-contact/actor && shasum -a 256 -c SHA256SUMS)
+python3 tools/opensprite_lab_replay.py --package results/opensprite/soft-contact/actor
 ```
 
 On Linux, `sha256sum -c SHA256SUMS` also works in the actor directory.
-The [reference output](../results/opensprite/arm-swing/lab-replay.json) records the model, contract
+The [reference output](../results/opensprite/soft-contact/lab-replay.json) records the model, contract
 and fixture digests. The script checks the control profile and replays 803 fixed inputs
 from MacMimic with raw action history and the 100-frame pose handoff. It opens no devices.
 The recorded states do not respond to the new model's actions. This tests inference and
@@ -44,7 +48,7 @@ The [16 December 2026 hardware trial](../results/opensprite/arm-swing/hardware/2
 used an [isolated Jetson runtime](../jetson) adapted for the exact XSoma arm-swing model
 and contract. Native and Python outputs matched on all 803 recorded frames.
 The lab ran the disabled and deadline checks on that build before the powered
-trial. The published ZIP contains only the policy, contract and checksums.
+trial. The Jetson scripts still select the original Swing 1000 package.
 The stock MacMimic binding result and the policy's hardware qualification
 flag remain unchanged.
 
@@ -62,15 +66,16 @@ for other locations.
 ```sh
 export MACMIMIC_ROOT="$HOME/mac_mimic"
 py="$MACMIMIC_ROOT/.venv/bin/python"
-pkg="$PWD/results/opensprite/arm-swing/actor"
+pkg="$PWD/results/opensprite/soft-contact/actor"
 "$py" -m xsoma.opensprite.directions "$pkg"
 ```
 
-This replays the [featured video](../results/opensprite/arm-swing/directions.mp4) commands
+This replays the Soft Contact side of the [featured comparison](../results/opensprite/soft-contact#watch-the-comparison)
 on map 2031 in CPU MuJoCo. The program prints mean forward and lateral velocities
 in m/s and yaw rate in rad/s for each phase. It runs headlessly and stops on a fall.
-See the [recorded commands and measurements](../results/opensprite/arm-swing/directions.json)
-for the start pose, ramp timing and averaging windows. Engine and platform
+See the [command sequence](../results/opensprite/mix/directions.json) for the
+start pose and ramp timing, and [both actors’ landing measurements](../results/opensprite/soft-contact/comparison.json)
+for the results. Use `results/opensprite/arm-swing/actor` to replay side A. Engine and platform
 differences can affect contact dynamics over a long sequence.
 
 For the separate MacMimic flat-ground Xbox sequence and random command benchmark, run
@@ -104,7 +109,7 @@ pkg="$run/actor"
 (cd "$MACMIMIC_ROOT" && "$py" tools/opensprite_validation/upstream_history.py "$pkg")
 ```
 
-The featured policy uses seed 50 and `--arm-swing`. During training, shoulder pitch
+The Arm Swing baseline uses seed 50 and `--arm-swing`. During training, shoulder pitch
 follows the opposite leg using hip and knee angles. The target fades as the forward
 or reverse command approaches zero. The exported ONNX graph uses the existing
 993 inputs and produces all 31 actions, including both arms. Inference needs no
@@ -124,6 +129,21 @@ ONNX output against NumPy and MacMimic's offline policy contract. The upstream h
 feeds simulated joint and IMU samples to the original observation builder. To record the
 sequence, set `FFMPEG` to the encoder path if needed and run
 `"$py" "$MACMIMIC_ROOT/tools/opensprite_control.py" "$pkg" --video "$run/replay.mp4"`.
+
+### Fine-tune Soft Contact
+
+After the Arm Swing run above, use its averaged checkpoint. The optimizer measures
+the foot loads and velocities at each physics substep on Metal. Keep the full
+100-generation schedule because it sets the exploration scale. Export generation
+20 to match the selection used in the [published comparison](../results/opensprite/soft-contact).
+
+```sh
+tuned="$run/soft-contact"
+.venv/bin/python -m xsoma.opensprite.finetune "$run/ckpt/001000.npz" "$tuned" --seed 78 --pairs 24 --steps 150 --iters 100
+"$py" -m xsoma.opensprite.export "$tuned/ckpt/000020.npz" "$tuned/actor"
+"$py" -m xsoma.opensprite.contact_eval "$tuned/actor" "$tuned/contacts.json" --seed 3493 --random-count 40
+"$py" -m xsoma.opensprite.balance_eval "$tuned/actor" "$tuned/push.json"
+```
 
 ## Mixed terrain
 

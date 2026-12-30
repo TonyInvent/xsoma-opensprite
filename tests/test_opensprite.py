@@ -169,3 +169,87 @@ def test_train_actor(tmp_path, monkeypatch):
         assert [z[f"avg/{i}/w"].shape for i in range(4)] == [
             (993, 512), (512, 256), (256, 128), (128, 31)]
         assert all(np.isfinite(z[k]).all() for k in z.files)
+
+
+def test_touchdown_debounce():
+    from xsoma.opensprite.contacts import touchdowns
+
+    load = np.zeros((2, 2, 50))
+    load[0, 0, [0, 15, 31, 32]] = 100
+    load[1, 1, [14, 35]] = 3
+    load[1, 1, 27] = 2
+    np.testing.assert_array_equal(touchdowns(load), [[0, 1], [0, 1], [31, 35]])
+    assert not any(x.size for x in touchdowns(np.zeros((2, 50))))
+
+
+def test_contact_trace():
+    from xsoma.opensprite import engine
+
+    m = engine.model()
+    field = terrain.generate(92)
+    e = engine.build(m, 3, field, contact_trace=True)
+    try:
+        s = e.state(0)
+        s["qpos"][:] = m.key_qpos[0]
+        s["qpos"][:, :2] = field.origins[field.types == 0][0, :2]
+        s["qvel"][:] = 0
+        s["qvel"][1, 0] = .4
+        s["qvel"][2, 2] = -.6
+        s["warm"][:] = 0
+        e.com[:] = 0
+        e.ctrl[0][:] = Q0
+        e.forward(iterations=m.opt.iterations)
+        buf = e.con.reshape(3, -1)
+        trace = buf[:, :60].reshape(3, 10, 2, 3)
+        np.testing.assert_allclose(trace[1, 0, :, 2], .4, atol=1e-5)
+        np.testing.assert_allclose(trace[2, 0, :, 1], .6, atol=1e-5)
+        assert trace[2, 0, :, 0].max() > 2 * trace[2, -1, :, 0].max()
+        d = mujoco.MjData(m)
+        mujoco.mj_resetDataKeyframe(m, d, 0)
+        mujoco.mj_forward(m, d)
+        feet = [m.geom(f"robot/{side}_foot_collision").id for side in ("left", "right")]
+        sole = d.geom_xpos[feet, 2] - (abs(d.geom_xmat[feet, 6:9])*m.geom_size[feet]).sum(1)
+        np.testing.assert_allclose(buf[:, 60:62], np.tile(sole, (3, 1)), atol=1e-6)
+        for _ in range(14):
+            for key in ("qpos", "qvel", "warm"):
+                s[key][:] = e.state(1)[key]
+            e.forward(iterations=m.opt.iterations)
+        np.testing.assert_allclose(trace[0, -1, :, 0].sum(), m.body_mass.sum()*9.81, rtol=.01)
+    finally:
+        e.close()
+
+
+def test_contact_fold():
+    from xsoma.opensprite.finetune import adaptations, actor, fold
+
+    rng = np.random.default_rng(32)
+    dims = [ACTOR_DIM, 32, 16, 16, J]
+    weights = {"avg/0/rms_g": np.ones(dims[1], "f")}
+    for i, (width, out) in enumerate(zip(dims, dims[1:])):
+        weights[f"avg/{i}/w"] = rng.normal(0, width**-.5, (width, out)).astype("f")
+        weights[f"avg/{i}/b"] = rng.normal(0, .2, out).astype("f")
+    params = rng.normal(size=81).astype("f")
+    a, b, gains = adaptations(params[None])
+    obs = rng.normal(size=(16, ACTOR_DIM)).astype("f")
+    actual = np.asarray(actor(fold(weights, params))(mx.array(obs)))
+    obs[:, -3:] *= gains[0]
+    raw = np.asarray(actor(weights)(mx.array(obs)))
+    np.testing.assert_allclose(actual, raw @ a[0] + b[0], atol=1e-5)
+    np.testing.assert_allclose(actual[:, 12:], raw[:, 12:], atol=1e-5)
+
+
+def test_substep_costs():
+    from xsoma.opensprite.finetune import costs, objective
+
+    # Each pair shares the same trajectory. Only a single 2 ms sample changes.
+    trace = np.zeros((50, 4, 10, 2, 3), "f")
+    trace[20, :, 2, 0, 0] = 160
+    trace[20, 1, 2, 0, 1] = .5
+    trace[20, 2, 2, 0, 0] = 480
+    trace[20, 3, 2, 0, 2] = .1
+    stats = objective(trace, np.zeros((50, 4, 5)), np.zeros((50, 4, 2)), np.zeros((4, 3)), 160.)
+    np.testing.assert_allclose(stats[1, 0], .5)
+    np.testing.assert_allclose(stats[2, 1], 3.)
+    np.testing.assert_allclose(stats[3, 3], .1)
+    loss = costs(stats[:, None])
+    assert (loss[1:] > loss[0]).all()

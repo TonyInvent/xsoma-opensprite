@@ -1,43 +1,62 @@
 # XSoma for OpenSprite v5
 
 <p align="center">
-  <a href="results/opensprite/arm-swing/directions.mp4">
-    <img src="results/opensprite/arm-swing/directions.webp" width="864" alt="OpenSprite walks forward and backward, strafes, pivots and turns while walking on uneven ground. The foot close-up and shoulder angles show how the arms swing with each step.">
+  <a href="https://github.com/TonyInvent/xsoma-opensprite/raw/main/results/opensprite/soft-contact/comparison.mp4">
+    <img src="results/opensprite/soft-contact/comparison.webp" width="960" alt="OpenSprite on mixed terrain. A is Arm Swing and B is Soft Contact. Both views show the feet, shoulder pitch, touchdown speed and normal contact force.">
   </a>
 </p>
-<p align="center"><strong>OpenSprite with arm swing · 37 seconds on uneven ground</strong> · MuJoCo · One continuous run · No resets or heading correction</p>
+<p align="center"><strong>A · Arm Swing &nbsp; vs &nbsp; B · Soft Contact</strong> &nbsp;·&nbsp; 37 seconds in MuJoCo &nbsp;·&nbsp; Same commands and terrain &nbsp;·&nbsp; No resets</p>
 
-**[Watch the 720p video](results/opensprite/arm-swing/directions.mp4)** ·
-**[Download the policy ZIP](https://github.com/TonyInvent/xsoma-opensprite/raw/main/results/opensprite/arm-swing/opensprite-swing-1000.zip)** ·
-[ONNX and contract](results/opensprite/arm-swing/actor) · [Run the demo](docs/opensprite.md#replay-on-a-mac-with-macmimic) ·
-[Simulation results](results/opensprite/arm-swing) ·
-**[Hardware trial and pitch trace](results/opensprite/arm-swing/hardware/2026-12-16)** ·
-**[Jetson runtime and Xbox launcher](jetson)**
+**[Full video · 1080p50](https://github.com/TonyInvent/xsoma-opensprite/raw/main/results/opensprite/soft-contact/comparison.mp4)** ·
+**[Download Soft Contact · ZIP](https://github.com/TonyInvent/xsoma-opensprite/raw/main/results/opensprite/soft-contact/opensprite-soft-contact.zip)** ·
+[ONNX and contract](results/opensprite/soft-contact/actor) ·
+[Replay on Mac](docs/opensprite.md#replay-on-a-mac-with-macmimic) ·
+[Results and training details](results/opensprite/soft-contact)
 
-One policy controls all 31 joints, including the arms. Watch the foot close-up
-and shoulder curves at **2–5 s**. As one foot steps forward, the opposite arm
-swings forward. The swing quiets down during sideways steps at **10 s** and
-returns as the robot walks through turns at **25 s**.
+**Watch the right pivot at 18–21.5 s.** The mean landing peak drops from **264 N to
+192 N**. Teal tracks the left side and amber tracks the right. The foot close-ups
+and shoulder curves show the gait, while each dot marks the speed at touchdown.
+The force curves capture all ten 2 ms physics samples between policy updates.
 
-In the forward segment, left and right shoulder pitch span **25.6° and 25.7°**
-peak to peak, up from 2.4° and 3.3° in the previous policy.
-[Compare both policies on the same commands](results/opensprite/arm-swing/arm-swing.mp4).
+| In this [37-second replay](results/opensprite/soft-contact/comparison.json) | A · Arm Swing | B · Soft Contact | Change |
+|---|---:|---:|---:|
+| Mean touchdown speed | 0.371 m/s | 0.325 m/s | −12.4% |
+| Mean peak force in the first 60 ms after landing | 314 N | 284 N | −9.6% |
+| Highest load on one foot | 703 N | 640 N | −8.9% |
 
-The featured policy trained from scratch in **123.2 seconds** on an M4 Pro
-(1,000 iterations, seed 50). NablaEngine runs physics on Metal, MLX trains the
-networks and [MacMimic](https://github.com/TonyInvent/MacMimic) supplies the robot
-and runtime. The **993 → 512 → 256 → 128 → 31** actor uses ten frames of joint
-and IMU history, previous actions and the current velocity command at 50 Hz.
-It receives no terrain map.
+The change depends on the maneuver. During the opening forward walk, mean
+touchdown speed **rose from 0.468 to 0.481 m/s**. In a separate
+[160-trial comparison](results/opensprite/soft-contact#results-after-selection),
+both policies stayed upright. Mean force-weighted slip fell from 43.7 to
+40.3 mm/s, while steady planar velocity error rose from 0.0267 to 0.0294 m/s.
 
-In simulation, OpenSprite completed [256 terrain trials](results/opensprite/arm-swing/mix-2031.json)
-and moved in the requested direction in [72 single-axis tests](results/opensprite/arm-swing/direction-trials.json).
-Reverse speed averaged **0.35 m/s** for a **0.30 m/s** request.
-[See the measurements and limitations](results/opensprite/arm-swing#measurements).
+## How Soft Contact was trained
 
-### On the robot · 16 December 2026
+The Arm Swing actor trained for 1,000 XSoma iterations in **123.2 seconds** on an
+M4 Pro. NablaEngine runs physics on Metal, MLX trains the networks and
+[MacMimic](https://github.com/TonyInvent/MacMimic) supplies the robot and runtime.
+We then fine-tuned the actor in simulation to penalize touchdown speed, peak foot
+load and slip at **500 Hz**, while monitoring balance, foot lift and velocity tracking.
+We selected generation 20 from a 100-generation run.
 
-The same arm-swing actor ran at **50 Hz** on a Jetson Orin Nano controlling
+The **993 → 512 → 256 → 128 → 31** actor still controls all 31 joints at 50 Hz.
+It uses ten frames of joint and IMU history, previous actions and the current
+velocity command. It receives no terrain map or contact-force input.
+
+> **Soft Contact is a simulation candidate.** It completed the
+> [803-frame offline replay](results/opensprite/soft-contact/lab-replay.json).
+> The [Jetson runtime](jetson) and [hardware trial](results/opensprite/arm-swing/hardware/2026-12-16)
+> below apply only to the original Arm Swing policy.
+
+## Arm Swing on the robot · 16 December 2026
+
+[Arm Swing video](results/opensprite/arm-swing/directions.mp4) ·
+[Original policy ZIP](https://github.com/TonyInvent/xsoma-opensprite/raw/main/results/opensprite/arm-swing/opensprite-swing-1000.zip) ·
+[Shoulder measurements and simulation results](results/opensprite/arm-swing) ·
+[Hardware trial and pitch trace](results/opensprite/arm-swing/hardware/2026-12-16) ·
+[Jetson runtime and Xbox launcher](jetson)
+
+The original Arm Swing actor ran at **50 Hz** on a Jetson Orin Nano controlling
 all 31 joints of OpenSprite v5. The operator reported smooth starts in both
 directions. The [hardware trial and IMU trace](results/opensprite/arm-swing/hardware/2026-12-16)
 show how the body pitched as the command changed from reverse to forward.

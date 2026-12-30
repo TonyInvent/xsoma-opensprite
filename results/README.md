@@ -1,6 +1,8 @@
 # Results
 
-The [OpenSprite hardware trial](opensprite/arm-swing/hardware/2026-12-16)
+The [OpenSprite Soft Contact comparison](opensprite/soft-contact) includes the
+37-second video, ONNX policy, per-landing measurements and tracking results.
+The [Arm Swing hardware trial](opensprite/arm-swing/hardware/2026-12-16)
 includes its own telemetry excerpt and plotting script.
 Use `python tools/make_figures.py` for the training figures below.
 
