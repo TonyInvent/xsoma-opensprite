@@ -1,0 +1,65 @@
+--- a/jetson/check_start.py
++++ b/jetson/check_start.py
+@@ -14,3 +14,3 @@
+ trial = Path(sys.argv[1])
+-binding = verify_bundle(root / "build/swing-1000")
++binding = verify_bundle(root / "build/landing-phase")
+ status = json.loads((trial / "commissioning.json").read_text())
+@@ -18,3 +18,3 @@
+     raise ValueError("The trial used a different actor")
+-contract = json.loads((root / "build/swing-1000/contract.json").read_text())
++contract = json.loads((root / "build/landing-phase/contract.json").read_text())
+ records = np.fromfile(trial / "native.bin", dtype=NATIVE_RECORD)
+--- a/jetson/replay.py
++++ b/jetson/replay.py
+@@ -19,3 +19,3 @@
+ work = root / "build"
+-bundle = work / "swing-1000"
++bundle = work / "landing-phase"
+ build = work / "native"
+@@ -25,3 +25,3 @@
+     raise SystemExit("A sealed build already exists.")
+-archive = root.parent / "results/opensprite/arm-swing/opensprite-swing-1000.zip"
++archive = root.parent / "results/opensprite/landing-phase/opensprite-landing-phase.zip"
+ profile = root / "training_control_profile.json"
+@@ -38,3 +38,3 @@
+
+-require_digest(archive, "307571517e3646d8fc156574f7337afc30fa6504842ec0b8a106c772dd1d6c88")
++require_digest(archive, "1b6448af9f16cb3dba077ca383dc7c0d4c59000c2c00c366095e3231f7a18f63")
+ require_digest(fixture, fixture_sha)
+--- a/jetson/runtime/src/open_sprite_runtime/supermimic_run002.py
++++ b/jetson/runtime/src/open_sprite_runtime/supermimic_run002.py
+@@ -18,3 +18,3 @@
+
+-XSOMA_CONTRACT_SHA = "2f0d3e9a37f9f55dee6646f814f88e3c14da310d09738ff15302c2559902b222"
++XSOMA_CONTRACT_SHA = "2869681c24a948d65ca114860642e61fab2e6ac7a923e4402638d5448e7c0196"
+
+@@ -24,6 +24,6 @@
+     xsoma = (file_sha256(contract.path) == XSOMA_CONTRACT_SHA
+-             and data.get("algorithm") == "XSoma" and data.get("training_run") == "swing50"
+-             and data.get("policy_onnx_sha256") == "4611dee34a73f066dd8d864a2c906050abfba8e88d4fea26f1b857a0b64b1db1")
++             and data.get("algorithm") == "XSoma" and data.get("training_run") == "force80-100-80"
++             and data.get("policy_onnx_sha256") == "672817421174597a970d75cedb7cdfbc2f629e90037b0f12e6ce77c957b96f83")
+     if not xsoma:
+-        raise ValueError("Expected the pinned XSoma swing50 iteration 1000 export")
++        raise ValueError("Expected the pinned XSoma Landing Phase force80-100-80 export")
+     macmimic = file_sha256(contract.path) == MACMIMIC_CONTRACT_SHA
+--- a/jetson/runtime/tools/run_supermimic_commissioning.py
++++ b/jetson/runtime/tools/run_supermimic_commissioning.py
+@@ -239,3 +239,3 @@
+     goal = np.asarray(contract['action_offset']) + np.asarray(contract['action_scale']) * records['raw'][1:].astype(np.float64)
+-    if (contract.get("training_run") != "swing50" or contract.get("algorithm") != "XSoma"
++    if (contract.get("training_run") != "force80-100-80" or contract.get("algorithm") != "XSoma"
+             or contract.get("deployment_handoff_mode") != "smoothstep_from_pose_equivalent_action"
+--- a/jetson/scripts/xbox.sh
++++ b/jetson/scripts/xbox.sh
+@@ -34,3 +34,3 @@
+ export PYTHONDONTWRITEBYTECODE=1
+-echo "XSoma swing50 iteration 1000 | 31 joints | 50 Hz | 2 s pose handoff"
++echo "XSoma Landing Phase force80-100-80 (unqualified) | 31 joints | 50 Hz | 2 s pose handoff"
+ can_setup="$repo/jetson-usb-names"
+@@ -93,3 +93,3 @@
+   "$python" -u "$runtime"/tools/run_supermimic_commissioning.py \
+-    --runtime-root "$runtime" --bundle "$PWD/swing-1000" \
++    --runtime-root "$runtime" --bundle "$PWD/landing-phase" \
+     --hardware "$hardware/hardware.json" \

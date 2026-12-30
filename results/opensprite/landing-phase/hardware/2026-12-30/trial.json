@@ -1,0 +1,152 @@
+{
+  "date": "2026-12-30",
+  "trial": "trial-bjRXsb",
+  "robot": "OpenSprite v5",
+  "host_platform": "Jetson Orin Nano",
+  "policy_hz": 50,
+  "training_run": "force80-100-80",
+  "policy_commit": "2f2ca57292093a2bc78f5d3c015d7dd806fabd56",
+  "sha256": {
+    "policy.onnx": "672817421174597a970d75cedb7cdfbc2f629e90037b0f12e6ce77c957b96f83",
+    "contract.json": "2869681c24a948d65ca114860642e61fab2e6ac7a923e4402638d5448e7c0196",
+    "run_supermimic_commissioning.py": "ac91833acdf9f6486fd5388f36e3921a1a503024c2d2ea34c5d4cce7a14b9be1",
+    "sprite_can_shadow": "a9bcc8521ec732f17fe7b905ee71e19315fa372da3465094006348fa9f077f5b",
+    "sprite_supermimic_protected_ipc": "4c2ff2e29268a9ca621b844746cef7416f4dc5047903c7827a1e63cc183b76d2",
+    "sprite_icm45686": "5636cbda8b5ec7039a68edd1ec8c1eb3d10d575f987c6eea424c71b7d375c703"
+  },
+  "offline_replay": {
+    "passed": true,
+    "frames": 803,
+    "handoff_steps": 100,
+    "native_vs_python_max_abs_error": {
+      "obs": 0.0,
+      "raw": 0.0,
+      "action": 0.0,
+      "target": 0.0
+    },
+    "fixture_sha256": "adcaee78beab0001b1abdfe1c1e4eebb36af74b32c2197a45a7cb544cdfcfccd"
+  },
+  "disabled_checks": [
+    {
+      "trial": "trial-TlYVdJ",
+      "mode": "disabled",
+      "passed": true,
+      "motor_enable_attempts": 0,
+      "final_disabled_count": 31,
+      "can_errors": []
+    },
+    {
+      "trial": "trial-TlYVdJ",
+      "mode": "deadline_fault",
+      "passed": false,
+      "failure": "process exited before deadline fault injection",
+      "motor_enable_attempts": null,
+      "final_disabled_count": 0
+    },
+    {
+      "trial": "trial-y9LDiY",
+      "mode": "deadline_fault",
+      "passed": true,
+      "motor_enable_attempts": 0,
+      "final_disabled_count": 31,
+      "can_errors": [
+        "SuperMimic oldest-feedback 20 ms deadline exceeded"
+      ]
+    }
+  ],
+  "commissioning": {
+    "mode": "powered",
+    "passed": false,
+    "failure": "CAN 2: ['Xbox operator disable request']; actor 1: Xbox operator disable request",
+    "hardware_qualified": false,
+    "powered_walking_ready": false,
+    "command_source": "xbox_control",
+    "operator_events": [
+      "WAITING_FOR_ENABLE",
+      "POLICY_DIRECT",
+      "ENABLED_31",
+      "XBOX_READY",
+      "OPERATOR_DISABLE",
+      "DISABLED_31"
+    ],
+    "operator_disable_requested": true,
+    "motor_enable_attempts": 31,
+    "final_disabled_count": 31,
+    "planned_duration_s": 326.0,
+    "recorded_frames": 11878,
+    "feedback_span_s": 237.547521407,
+    "history_and_target_check": true
+  },
+  "command_ranges": {
+    "vx_m_s": [
+      -0.186908,
+      0.496
+    ],
+    "vy_m_s": [
+      -0.248864,
+      0.308001
+    ],
+    "yaw_rate_rad_s": [
+      -0.607999,
+      0.563999
+    ]
+  },
+  "can": {
+    "passed": false,
+    "policy_state_count": 11879,
+    "policy_target_count": 11878,
+    "coherent_action_groups": 11877,
+    "deadline_misses": 0,
+    "oldest_feedback_to_target_accept_max_ms": 7.268013,
+    "errors": [
+      "Xbox operator disable request"
+    ]
+  },
+  "action_tx_audit": {
+    "passed": true,
+    "groups": 11877,
+    "motor_dispatches": 368187,
+    "whole_group_driver_span_max_ms": 0.322187,
+    "per_bus_hardware_span_max_ms": 0.668,
+    "actor_target_to_driver_upper_max_ms": 0.99241,
+    "accept_to_driver_upper_max_ms": 0.498367,
+    "oldest_feedback_to_driver_upper_max_ms": 7.644612,
+    "physical_tx_delay_upper_max_ms": 2.031335,
+    "final_disabled_count": 31
+  },
+  "position_limits": {
+    "frames_checked": 11877,
+    "frames_clipped": 942,
+    "threshold_rad": 1e-06,
+    "nonzero_by_joint": {
+      "left_ankle_pitch_joint": {
+        "frames": 625,
+        "max_clip_rad": 0.546363
+      },
+      "right_ankle_pitch_joint": {
+        "frames": 425,
+        "max_clip_rad": 0.378722
+      },
+      "right_ankle_roll_joint": {
+        "frames": 5,
+        "max_clip_rad": 0.015508
+      }
+    }
+  },
+  "torque_saturation_counts_nonzero": {
+    "left_hip_pitch_motor": 29,
+    "left_hip_roll_motor": 22,
+    "left_knee_motor": 29,
+    "right_hip_pitch_motor": 12,
+    "right_hip_roll_motor": 22,
+    "right_knee_motor": 12
+  },
+  "source_log_sha256": {
+    "native.bin.inputs": "fc2740de3c5281c05c05432b5961ae2021f709bbd85620c791577be20c9bbaa7",
+    "commissioning.json": "ac430ee5c226a2c6922b95f1f7279d24a85cbdab99d5dc355867f92ca9033793",
+    "can.json": "9d16089ea1a1ec2315028bb6cda3f4dd9bf94f72a378e0f1f7ea587328857964",
+    "action-tx-audit.json": "bcc35ebf4752e0e660277e7b9c36aacea4a90e60f989c03434996ba981113ed0",
+    "can.json.timing.csv": "baeaf1eac10a0fe53bfaa34cf0311caf9ad2545cc54b4e59de9874c48ecff670",
+    "native.bin": "801aebcc25d69adfabe9d37af98ef1ca8a0cdb93573ed176531f3368e2b3fdea"
+  }
+}

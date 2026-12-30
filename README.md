@@ -9,17 +9,26 @@
 
 **Latest policy · [Download Landing Phase ZIP](https://github.com/TonyInvent/xsoma-opensprite/raw/main/results/opensprite/landing-phase/opensprite-landing-phase.zip)** ·
 [ONNX and checksums](results/opensprite/landing-phase/actor) ·
-[Results and offline replay](results/opensprite/landing-phase)
+[Results and offline replay](results/opensprite/landing-phase) ·
+**[Hardware trial and controller trace](results/opensprite/landing-phase/hardware/2026-12-30)**
 
 Landing Phase reduced mean peak force per landing by **22.6%** versus Soft Contact
 in 128 new MuJoCo trials (339 N to 263 N). Both actors finished all trials.
 In the separate 160-trial selection set, the highest individual touchdown speed
 increased from 0.806 to 1.689 m/s. The video above compares the two earlier policies.
 
-> **Hardware status** — Landing Phase has only been tested in simulation and on
-> recorded inputs. The [Jetson launcher](jetson/scripts/xbox.sh) selects Arm Swing
-> 1000. The [offline check](results/opensprite/landing-phase/lab-replay.json)
-> reports a model identity mismatch with MacMimic's hardware bundle.
+### Landing Phase on the robot · 30 December 2026
+
+The published Landing Phase policy controlled all 31 joints of OpenSprite v5
+at **50 Hz** on a Jetson Orin Nano. The operator reported that it worked well.
+The [237.5-second recording](results/opensprite/landing-phase/hardware/2026-12-30)
+contains **11,877 complete action groups and zero missed 20 ms deadlines**.
+The operator ended the run early with the Xbox controller. All 31 drives
+reported disabled. The policy remains unqualified for hardware deployment.
+
+The trial used a separate Jetson build. The [default launcher](jetson/scripts/xbox.sh)
+still selects Arm Swing 1000. The robot did not measure landing forces, so the
+22.6% reduction above applies only to MuJoCo.
 
 ### Video · Arm Swing vs Soft Contact
 

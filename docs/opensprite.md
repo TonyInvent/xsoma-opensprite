@@ -1,7 +1,9 @@
 # OpenSprite v5 velocity tracking on Apple silicon
 
-The latest [Landing Phase actor](../results/opensprite/landing-phase/actor) is a
-simulation candidate. The [offline verification instructions](../results/opensprite/landing-phase#verify-the-download-offline)
+The latest [Landing Phase actor](../results/opensprite/landing-phase/actor) ran in
+a [supervised hardware trial](../results/opensprite/landing-phase/hardware/2026-12-30)
+using a separate Jetson build. It remains unqualified for hardware deployment.
+The [offline verification instructions](../results/opensprite/landing-phase#verify-the-download-offline)
 cover its model hash and hardware binding status. The examples below reproduce
 the earlier [Soft Contact actor](../results/opensprite/soft-contact/actor). The [Arm Swing actor](../results/opensprite/arm-swing/actor)
 is the baseline in the [comparison video](../results/opensprite/soft-contact).

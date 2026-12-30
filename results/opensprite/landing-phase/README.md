@@ -2,12 +2,20 @@
 
 [Download policy ZIP](https://github.com/TonyInvent/xsoma-opensprite/raw/main/results/opensprite/landing-phase/opensprite-landing-phase.zip) · [ONNX and contract](actor) · [Soft Contact baseline](../soft-contact)
 
-**Simulation candidate** · generation 100 · 80% of the learned weight change · 50 Hz
+**Tested on OpenSprite v5** · generation 100 · 80% of the learned weight change · 50 Hz
 
-The [Jetson Xbox launcher](../../../jetson/scripts/xbox.sh) selects the original
-Swing 1000 bundle. Its hardware record applies to that actor alone. Landing Phase
-has no hardware qualification. The existing MacMimic hardware binding rejects this
-model identity.
+## Hardware trial
+
+On 30 December 2026, an operator tested this ONNX policy on OpenSprite v5.
+The [trial report and trace](hardware/2026-12-30) cover 237.5 seconds of
+recorded control, including the initial stand. The controller met every
+20 ms deadline and clipped ankle targets in 942 of 11,877 action groups.
+The operator stopped the run early and all 31 drives confirmed disable.
+Landing Phase remains unqualified. Landing forces were measured only in simulation.
+
+The lab used a [separate build](hardware/2026-12-30#runtime-and-checks) pinned
+to this model. The [default Jetson launcher](../../../jetson/scripts/xbox.sh)
+still selects Swing 1000.
 
 ## Verify the download offline
 
@@ -28,7 +36,7 @@ The [reference output](lab-replay.json) shows both the inference results and
 `macmimic_bundle_binding.accepted = false`. This replay does not test closed-loop
 balance or qualify the policy for powered operation.
 
-## Results
+## Simulation results
 
 The objective targets half the mean landing peak of the input actor. A landing starts
 when a foot exceeds 2 N after at least 30 ms unloaded. We sum the normal forces
@@ -60,8 +68,7 @@ increase on individual steps, especially on pits and bumps.
 The selected actor completed [256 terrain trials](mix-2031.json), [128 plane trials](plane-2027.json),
 [24 push tests](push.json) and the [37-second direction sequence](directions.txt).
 Mean peak tilt after pushes rose from 2.96° to 3.50°. The [803-frame offline replay](lab-replay.json)
-completed. Hardware binding still rejects the model identity. This simulation candidate
-has no hardware qualification.
+completed. The original MacMimic binding still rejects this model identity.
 
 ## Reproduce
 

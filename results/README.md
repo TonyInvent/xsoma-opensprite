@@ -1,7 +1,9 @@
 # Results
 
-The [OpenSprite Landing Phase candidate](opensprite/landing-phase) includes
-the ONNX package, force measurements, tracking results and recorded-input check.
+The [OpenSprite Landing Phase policy](opensprite/landing-phase) includes
+the ONNX package, simulated landing forces, tracking results and recorded-input check.
+The [Landing Phase hardware trial](opensprite/landing-phase/hardware/2026-12-30)
+includes Xbox commands, ankle target corrections, controller timing and shutdown results.
 The [OpenSprite Soft Contact comparison](opensprite/soft-contact) includes the
 37-second video, ONNX policy, per-landing measurements and tracking results.
 The [Arm Swing hardware trial](opensprite/arm-swing/hardware/2026-12-16)
